@@ -1,77 +1,222 @@
-import { Menu, Sun, Moon } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import {
+  Menu,
+  Sun,
+  Moon,
+  Bell,
+  ChevronDown,
+  User as UserIcon,
+  Settings as SettingsIcon,
+  LogOut,
+  CheckCircle2,
+  FileCheck2,
+  CheckSquare,
+  Clock
+} from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import { useTheme } from '../../context/ThemeContext';
+import api from '../../api/axios';
+import toast from 'react-hot-toast';
 
 const CURRENCY_SYMBOLS = {
-  USD: '$',
-  PKR: 'Rs',
-  EUR: '€',
-  GBP: '£',
-  AED: 'AED',
-  INR: '₹',
+  USD: '$', PKR: 'Rs', EUR: '€', GBP: '£', AED: 'AED', INR: '₹',
 };
 
 export default function Topbar({ title, onMenuClick }) {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const menuRef = useRef(null);
+  const notifRef = useRef(null);
+  const location = useLocation();
 
   const currencyCode = user?.currency || 'USD';
   const currencySymbol = CURRENCY_SYMBOLS[currencyCode] || '$';
 
+  // Fetch Notifications
+  const fetchNotifications = async () => {
+    try {
+      const res = await api.get('/notifications');
+      setNotifications(res.data.notifications);
+      setUnreadCount(res.data.unread_count);
+    } catch (err) {
+      console.error('Failed to fetch notifications', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchNotifications();
+    // Poll every 30 seconds for new notifications
+    const interval = setInterval(fetchNotifications, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Close dropdowns on outside click
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) setUserMenuOpen(false);
+      if (notifRef.current && !notifRef.current.contains(event.target)) setNotifOpen(false);
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Close dropdowns on route change
+  useEffect(() => {
+    setUserMenuOpen(false);
+    setNotifOpen(false);
+  }, [location.pathname]);
+
+  // Handle Bell Click
+  const handleBellClick = async () => {
+    const newState = !notifOpen;
+    setNotifOpen(newState);
+    
+    // If opening and there are unread notifications, mark them as read
+    if (newState && unreadCount > 0) {
+      try {
+        await api.post('/notifications/mark-read');
+        setUnreadCount(0);
+        // Update local state to remove unread styling
+        setNotifications(prev => prev.map(n => ({ ...n, is_unread: false })));
+      } catch (err) {
+        console.error('Failed to mark notifications as read');
+      }
+    }
+  };
+
   return (
-    <header className="h-16 bg-bg-base/80 backdrop-blur-xl border-b border-border flex items-center justify-between px-4 lg:px-6 sticky top-0 z-30">
+    <header className="h-16 bg-white/80 dark:bg-[#09090B]/80 backdrop-blur-xl border-b border-slate-200 dark:border-white/10 flex items-center justify-between px-4 lg:px-6 sticky top-0 z-30">
+      {/* Left: Mobile Menu + Title */}
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-2 -ml-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors"
+          className="lg:hidden p-2 -ml-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors"
         >
-          <Menu size={18} strokeWidth={2} />
+          <Menu size={20} strokeWidth={2} />
         </button>
-
-        <h1 className="text-base font-semibold text-text-primary truncate heading-tight">
+        <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white truncate tracking-tight">
           {title}
         </h1>
       </div>
 
-      <div className="flex items-center gap-1.5">
+      {/* Right: Actions */}
+      <div className="flex items-center gap-1 sm:gap-2">
         {/* Currency Badge */}
-        <span
-          className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-subtle text-accent text-xs font-semibold"
-          title={`Currency: ${currencyCode}`}
-        >
-          <span>{currencySymbol}</span>
+        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 text-xs font-bold border border-slate-200 dark:border-white/10">
+          <span className="text-violet-600 dark:text-violet-400">{currencySymbol}</span>
           <span>{currencyCode}</span>
         </span>
 
+        {/* ===== WORKING NOTIFICATION BELL ===== */}
+        <div className="relative" ref={notifRef}>
+          <button
+            onClick={handleBellClick}
+            className={`relative p-2 rounded-lg transition-colors ${
+              notifOpen 
+                ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' 
+                : 'text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10'
+            }`}
+          >
+            <Bell size={18} strokeWidth={2} />
+            {unreadCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 border-2 border-white dark:border-[#09090B] animate-pulse" />
+            )}
+          </button>
+
+          {/* Notifications Dropdown */}
+          {notifOpen && (
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden z-50">
+              <div className="p-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between bg-slate-50/50 dark:bg-white/[0.02]">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Notifications</h3>
+                <span className="text-xs font-semibold text-slate-500">{notifications.length} recent</span>
+              </div>
+              
+              <div className="max-h-[300px] overflow-y-auto">
+                {notifications.length > 0 ? (
+                  <div className="divide-y divide-slate-100 dark:divide-white/5">
+                    {notifications.map((notif) => {
+                      // Dynamic Icon based on activity type
+                      let Icon = Clock;
+                      let iconColor = 'text-slate-500';
+                      if (notif.action === 'paid') { Icon = CheckCircle2; iconColor = 'text-emerald-500'; }
+                      else if (notif.action === 'created' || notif.action === 'sent') { Icon = FileCheck2; iconColor = 'text-blue-500'; }
+                      else if (notif.action === 'completed') { Icon = CheckSquare; iconColor = 'text-violet-500'; }
+
+                      return (
+                        <div key={notif.id} className={`p-4 flex items-start gap-3 transition-colors ${notif.is_unread ? 'bg-violet-50/50 dark:bg-violet-500/5' : 'hover:bg-slate-50 dark:hover:bg-white/5'}`}>
+                          <div className={`mt-0.5 ${iconColor}`}>
+                            <Icon size={16} />
+                          </div>
+                          <div>
+                            <p className={`text-sm ${notif.is_unread ? 'font-bold text-slate-900 dark:text-white' : 'font-medium text-slate-600 dark:text-slate-300'}`}>
+                              {notif.description}
+                            </p>
+                            <p className="text-xs text-slate-400 mt-1 font-medium">{notif.time_ago}</p>
+                          </div>
+                          {notif.is_unread && (
+                            <span className="w-1.5 h-1.5 rounded-full bg-violet-500 mt-1.5 shrink-0" />
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="p-8 text-center">
+                    <Bell size={24} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
+                    <p className="text-sm font-medium text-slate-500">No new notifications</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+        {/* ==================================== */}
+
+        {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
-          className="p-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors relative"
-          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors"
         >
-          <span className="relative block w-4 h-4">
-            <Sun
-              size={16}
-              strokeWidth={1.75}
-              className={`absolute inset-0 transition-all duration-300 ${
-                theme === 'dark'
-                  ? 'opacity-100 rotate-0'
-                  : 'opacity-0 -rotate-90'
-              }`}
-            />
-            <Moon
-              size={16}
-              strokeWidth={1.75}
-              className={`absolute inset-0 transition-all duration-300 ${
-                theme === 'light'
-                  ? 'opacity-100 rotate-0'
-                  : 'opacity-0 rotate-90'
-              }`}
-            />
+          <span className="relative block w-[18px] h-[18px]">
+            <Sun size={18} strokeWidth={2} className={`absolute inset-0 transition-all duration-300 ${theme === 'dark' ? 'opacity-100 rotate-0' : 'opacity-0 -rotate-90'}`} />
+            <Moon size={18} strokeWidth={2} className={`absolute inset-0 transition-all duration-300 ${theme === 'light' ? 'opacity-100 rotate-0' : 'opacity-0 rotate-90'}`} />
           </span>
         </button>
 
-        <div className="w-8 h-8 rounded-full bg-accent-subtle flex items-center justify-center text-accent text-xs font-semibold">
-          {user?.name?.charAt(0).toUpperCase()}
+        {/* User Menu */}
+        <div className="relative" ref={menuRef}>
+          <button onClick={() => setUserMenuOpen(!userMenuOpen)} className="flex items-center gap-1.5 p-1 pl-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shadow-sm">
+              {user?.name?.charAt(0).toUpperCase()}
+            </div>
+            <ChevronDown size={14} className={`text-slate-400 transition-transform duration-200 ${userMenuOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          {userMenuOpen && (
+            <div className="absolute right-0 mt-2 w-56 rounded-xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 shadow-2xl py-1.5 z-50">
+              <div className="px-4 py-2 border-b border-slate-100 dark:border-white/5 mb-1">
+                <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{user?.name}</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user?.email}</p>
+              </div>
+              <Link to="/settings" className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                <UserIcon size={16} /> Profile
+              </Link>
+              <Link to="/settings" className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                <SettingsIcon size={16} /> Settings
+              </Link>
+              <hr className="my-1 border-slate-100 dark:border-white/5" />
+              <button onClick={logout} className="w-full flex items-center gap-2 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
+                <LogOut size={16} /> Sign out
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>

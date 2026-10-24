@@ -7,11 +7,12 @@ import {
   Pencil,
   Trash2,
   Loader2,
+  Mail,
+  Building2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
-import EmptyState from '../components/ui/EmptyState';
 import { clientsApi } from '../api/clients';
 
 const emptyForm = { name: '', email: '', company: '', phone: '' };
@@ -49,7 +50,8 @@ export default function Clients() {
   const filteredClients = clientsArray.filter(
     (c) =>
       (c.name || '').toLowerCase().includes(search.toLowerCase()) ||
-      (c.email || '').toLowerCase().includes(search.toLowerCase())
+      (c.email || '').toLowerCase().includes(search.toLowerCase()) ||
+      (c.company || '').toLowerCase().includes(search.toLowerCase())
   );
 
   const openCreateModal = () => {
@@ -75,11 +77,7 @@ export default function Clients() {
     try {
       if (editingClient) {
         const updated = await clientsApi.update(editingClient.id, form);
-        setClients(
-          clientsArray.map((c) =>
-            c.id === editingClient.id ? { ...c, ...updated } : c
-          )
-        );
+        setClients(clientsArray.map((c) => (c.id === editingClient.id ? { ...c, ...updated } : c)));
         toast.success('Client updated');
       } else {
         const newClient = await clientsApi.create(form);
@@ -90,11 +88,8 @@ export default function Clients() {
       setForm(emptyForm);
       setEditingClient(null);
     } catch (err) {
-      console.error('Submit error:', err.response?.data);
       const errors = err.response?.data?.errors;
-      const message = errors
-        ? Object.values(errors)[0][0]
-        : err.response?.data?.message || 'Something went wrong';
+      const message = errors ? Object.values(errors)[0][0] : err.response?.data?.message || 'Something went wrong';
       toast.error(message);
     } finally {
       setSubmitting(false);
@@ -110,7 +105,6 @@ export default function Clients() {
       toast.success('Client deleted');
       setDeleteTarget(null);
     } catch (err) {
-      console.error('Delete error:', err.response?.data);
       toast.error('Failed to delete client');
     } finally {
       setDeleting(false);
@@ -118,82 +112,87 @@ export default function Clients() {
   };
 
   return (
-    <div>
+    <div className="max-w-6xl mx-auto font-sans">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
         <div>
-          <h2 className="text-2xl heading-tighter text-text-primary">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white mb-2">
             Clients
           </h2>
-          <p className="text-sm text-text-muted mt-1">
-            Manage your client relationships
+          <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium">
+            Manage your client relationships.
           </p>
         </div>
         <button
           onClick={openCreateModal}
-          className="btn-primary w-full sm:w-auto"
+          className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-all shadow-md hover:-translate-y-0.5 dark:bg-white dark:text-black dark:hover:bg-slate-200"
         >
-          <Plus size={16} strokeWidth={2} />
+          <Plus size={18} className="mr-2" strokeWidth={2.5} />
           New Client
         </button>
       </div>
 
       {/* Search */}
-      <div className="relative mb-4">
-        <Search
-          size={16}
-          strokeWidth={1.75}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-text-subtle"
-        />
+      <div className="relative mb-6">
+        <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search clients..."
-          className="input pl-9"
+          placeholder="Search by name, email, or company..."
+          className="w-full pl-10 pr-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-white dark:bg-[#121214] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder-slate-400 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 shadow-sm"
         />
       </div>
 
       {/* Loading */}
       {loading ? (
-        <div className="card flex items-center justify-center py-12">
-          <Loader2 size={20} className="text-text-muted animate-spin" />
+        <div className="flex justify-center py-20">
+          <Loader2 size={32} className="text-violet-500 animate-spin" />
         </div>
       ) : filteredClients.length === 0 ? (
-        <div className="card">
-          <EmptyState
-            icon={Users}
-            title={search ? 'No clients found' : 'No clients yet'}
-            description={
-              search
-                ? 'Try a different search term.'
-                : 'Add your first client to get started.'
-            }
-            action={
-              !search && (
-                <button onClick={openCreateModal} className="btn-primary">
-                  <Plus size={16} strokeWidth={2} />
-                  Add Client
-                </button>
-              )
-            }
-          />
+        <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl py-20 text-center shadow-sm">
+          <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 flex items-center justify-center mx-auto mb-4">
+            <Users size={28} className="text-slate-400" />
+          </div>
+          <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+            {search ? 'No clients found' : 'No clients yet'}
+          </h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mb-6">
+            {search ? 'Try adjusting your search terms.' : 'Add your first client to get started.'}
+          </p>
+          {!search && (
+            <button
+              onClick={openCreateModal}
+              className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md"
+            >
+              <Plus size={16} className="mr-2" /> Add Client
+            </button>
+          )}
         </div>
       ) : (
-        <div className="bg-bg-card border border-border rounded-xl overflow-hidden">
-          {filteredClients.map((client, index) => (
-            <ClientRow
-              key={client.id}
-              client={client}
-              isLast={index === filteredClients.length - 1}
-              onEdit={openEditModal}
-              onDelete={setDeleteTarget}
-            />
-          ))}
+        <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
+          {/* Table Header */}
+          <div className="hidden sm:grid grid-cols-12 gap-4 px-6 py-4 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="col-span-5">Name</div>
+            <div className="col-span-4">Email</div>
+            <div className="col-span-2">Company</div>
+            <div className="col-span-1 text-right">Actions</div>
+          </div>
+
+          <div className="divide-y divide-slate-100 dark:divide-white/5">
+            {filteredClients.map((client) => (
+              <ClientRow
+                key={client.id}
+                client={client}
+                onEdit={openEditModal}
+                onDelete={setDeleteTarget}
+              />
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Delete Confirm Modal */}
+      {/* Delete Confirm */}
       <ConfirmModal
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
@@ -217,50 +216,54 @@ export default function Clients() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="label">Name *</label>
+            <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Name *
+            </label>
             <input
               type="text"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="input"
+              className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
               placeholder="Ali Furniture"
               required
             />
           </div>
-
           <div>
-            <label className="label">Email</label>
+            <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Email
+            </label>
             <input
               type="email"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="input"
+              className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
               placeholder="ali@furniture.com"
             />
           </div>
-
           <div>
-            <label className="label">Company</label>
+            <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Company
+            </label>
             <input
               type="text"
               value={form.company}
               onChange={(e) => setForm({ ...form, company: e.target.value })}
-              className="input"
+              className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
               placeholder="Ali Furniture Co."
             />
           </div>
-
           <div>
-            <label className="label">Phone</label>
+            <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Phone
+            </label>
             <input
               type="tel"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="input"
+              className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
               placeholder="+92 300 1234567"
             />
           </div>
-
           <div className="flex gap-3 pt-2">
             <button
               type="button"
@@ -269,23 +272,17 @@ export default function Clients() {
                 setEditingClient(null);
                 setForm(emptyForm);
               }}
-              className="btn-secondary flex-1"
+              className="flex-1 py-3 rounded-xl text-sm font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 dark:bg-transparent dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all"
               disabled={submitting}
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="btn-primary flex-1"
+              className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md"
               disabled={submitting}
             >
-              {submitting
-                ? editingClient
-                  ? 'Saving...'
-                  : 'Creating...'
-                : editingClient
-                ? 'Save Changes'
-                : 'Create Client'}
+              {submitting ? 'Saving...' : editingClient ? 'Save Changes' : 'Create Client'}
             </button>
           </div>
         </form>
@@ -294,7 +291,7 @@ export default function Clients() {
   );
 }
 
-function ClientRow({ client, isLast, onEdit, onDelete }) {
+function ClientRow({ client, onEdit, onDelete }) {
   const initials = (client.name || '?')
     .split(' ')
     .map((n) => n[0])
@@ -303,64 +300,68 @@ function ClientRow({ client, isLast, onEdit, onDelete }) {
     .toUpperCase();
 
   return (
-    <div
-      className={`p-4 hover:bg-bg-hover transition-colors group ${
-        !isLast ? 'border-b border-border' : ''
-      }`}
-    >
-      <div className="flex items-center gap-3">
-        <Link
-          to={`/clients/${client.id}`}
-          className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
-        >
-          <div className="w-10 h-10 rounded-full bg-accent-subtle flex items-center justify-center text-accent text-xs font-semibold flex-shrink-0">
-            {initials}
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-text-primary truncate">
-              {client.name}
-            </p>
-            <p className="text-xs text-text-muted truncate">
-              {client.email || client.company || '—'}
-            </p>
-          </div>
-        </Link>
-
-        {/* Desktop actions */}
-        <div className="hidden sm:flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button
-            onClick={() => onEdit(client)}
-            className="p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-card transition-colors"
-            title="Edit"
+    <div className="group grid grid-cols-1 sm:grid-cols-12 gap-4 items-center p-4 sm:px-6 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
+      {/* Avatar + Name */}
+      <div className="sm:col-span-5 flex items-center gap-3 min-w-0">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shadow-md flex-shrink-0">
+          {initials}
+        </div>
+        <div className="min-w-0">
+          <Link
+            to={`/clients/${client.id}`}
+            className="text-sm font-bold text-slate-900 dark:text-white truncate hover:text-violet-600 dark:hover:text-violet-400 transition-colors block"
           >
-            <Pencil size={14} strokeWidth={1.75} />
-          </button>
-          <button
-            onClick={() => onDelete(client)}
-            className="p-1.5 rounded-lg text-text-muted hover:text-danger hover:bg-danger/5 transition-colors"
-            title="Delete"
-          >
-            <Trash2 size={14} strokeWidth={1.75} />
-          </button>
+            {client.name}
+          </Link>
+          <p className="text-xs text-slate-500 sm:hidden mt-0.5">
+            {client.email || client.company || '—'}
+          </p>
         </div>
       </div>
 
-      {/* Mobile actions */}
-      <div className="flex sm:hidden items-center gap-2 mt-3 pl-13">
+      {/* Email */}
+      <div className="hidden sm:flex sm:col-span-4 items-center gap-2 min-w-0">
+        {client.email ? (
+          <>
+            <Mail size={14} className="text-slate-400 flex-shrink-0" />
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-400 truncate">
+              {client.email}
+            </p>
+          </>
+        ) : (
+          <span className="text-sm text-slate-400 dark:text-slate-500 italic">No email</span>
+        )}
+      </div>
+
+      {/* Company */}
+      <div className="hidden sm:flex sm:col-span-2 items-center gap-2 min-w-0">
+        {client.company ? (
+          <>
+            <Building2 size={14} className="text-slate-400 flex-shrink-0" />
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-400 truncate">
+              {client.company}
+            </p>
+          </>
+        ) : (
+          <span className="text-sm text-slate-400 dark:text-slate-500 italic">—</span>
+        )}
+      </div>
+
+      {/* Actions */}
+      <div className="sm:col-span-1 flex items-center justify-end gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
         <button
           onClick={() => onEdit(client)}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium text-text-muted border border-border hover:text-text-primary hover:border-border-strong transition-colors"
+          className="p-2 rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:text-violet-400 dark:hover:bg-violet-500/10 transition-colors"
+          title="Edit"
         >
-          <Pencil size={13} strokeWidth={1.75} />
-          Edit
+          <Pencil size={16} strokeWidth={2} />
         </button>
         <button
           onClick={() => onDelete(client)}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium text-text-muted border border-border hover:text-danger hover:border-danger/30 hover:bg-danger/5 transition-colors"
+          className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition-colors"
+          title="Delete"
         >
-          <Trash2 size={13} strokeWidth={1.75} />
-          Delete
+          <Trash2 size={16} strokeWidth={2} />
         </button>
       </div>
     </div>

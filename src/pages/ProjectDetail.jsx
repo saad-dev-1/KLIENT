@@ -32,26 +32,19 @@ import { tasksApi } from '../api/tasks';
 import { clientsApi } from '../api/clients';
 import { attachmentsApi } from '../api/attachments';
 
-const statusIcon = {
-  todo: Circle,
-  doing: Clock,
-  done: CheckCircle2,
-};
-
+const statusIcon = { todo: Circle, doing: Clock, done: CheckCircle2 };
 const statusColor = {
-  todo: 'text-text-subtle',
-  doing: 'text-warning',
-  done: 'text-success',
+  todo: 'text-slate-400',
+  doing: 'text-amber-500',
+  done: 'text-emerald-500',
 };
-
 const projectStatusStyles = {
-  active: 'badge-accent',
-  completed: 'badge-success',
-  on_hold: 'badge-warning',
+  active: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/10 dark:text-violet-400 dark:border-violet-500/20',
+  completed: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20',
+  on_hold: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20',
 };
 
-const API_URL =
-  import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
 
 function formatBytes(bytes) {
   if (!bytes) return '0 B';
@@ -64,36 +57,13 @@ function formatBytes(bytes) {
 function getFileIcon(mimeType) {
   if (!mimeType) return FileIcon;
   if (mimeType.startsWith('image/')) return ImageIcon;
-  if (
-    mimeType.includes('zip') ||
-    mimeType.includes('rar') ||
-    mimeType.includes('tar')
-  )
-    return FileArchive;
-  if (
-    mimeType.includes('pdf') ||
-    mimeType.includes('document') ||
-    mimeType.includes('text')
-  )
-    return FileText;
+  if (mimeType.includes('zip') || mimeType.includes('rar') || mimeType.includes('tar')) return FileArchive;
+  if (mimeType.includes('pdf') || mimeType.includes('document') || mimeType.includes('text')) return FileText;
   return FileIcon;
 }
 
-const emptyProjectForm = {
-  name: '',
-  client_id: '',
-  description: '',
-  status: 'active',
-  progress: 0,
-  deadline: '',
-};
-
-const emptyTaskForm = {
-  title: '',
-  description: '',
-  status: 'todo',
-  due_date: '',
-};
+const emptyProjectForm = { name: '', client_id: '', description: '', status: 'active', progress: 0, deadline: '' };
+const emptyTaskForm = { title: '', description: '', status: 'todo', due_date: '' };
 
 export default function ProjectDetail() {
   const { id } = useParams();
@@ -155,12 +125,7 @@ export default function ProjectDetail() {
       setProject(projectData);
       setClients(Array.isArray(clientsData) ? clientsData : []);
     } catch (err) {
-      console.error('Fetch project error:', err.response?.data);
-      setError(
-        err.response?.status === 404
-          ? 'Project not found.'
-          : 'Failed to load project.'
-      );
+      setError(err.response?.status === 404 ? 'Project not found.' : 'Failed to load project.');
     } finally {
       setLoading(false);
     }
@@ -197,11 +162,7 @@ export default function ProjectDetail() {
       toast.success('Project updated');
       setIsEditOpen(false);
     } catch (err) {
-      const errors = err.response?.data?.errors;
-      const message = errors
-        ? Object.values(errors)[0][0]
-        : 'Failed to update project';
-      toast.error(message);
+      toast.error(err.response?.data?.message || 'Failed to update project');
     } finally {
       setSubmitting(false);
     }
@@ -225,11 +186,7 @@ export default function ProjectDetail() {
     setShareLoading(true);
     try {
       const res = await projectsApi.share(project.id);
-      setProject((prev) => ({
-        ...prev,
-        share_token: res.share_token,
-        is_public: res.is_public,
-      }));
+      setProject((prev) => ({ ...prev, share_token: res.share_token, is_public: res.is_public }));
       setShowShare(true);
     } catch (err) {
       toast.error('Failed to generate share link');
@@ -255,10 +212,7 @@ export default function ProjectDetail() {
   const copyShareLink = () => {
     if (!project?.share_token) return;
     const url = `${window.location.origin}/p/${project.share_token}`;
-    navigator.clipboard
-      .writeText(url)
-      .then(() => toast.success('Link copied to clipboard'))
-      .catch(() => toast.error('Failed to copy'));
+    navigator.clipboard.writeText(url).then(() => toast.success('Link copied')).catch(() => toast.error('Failed to copy'));
   };
 
   // ============= CLEAR FEEDBACK =============
@@ -266,12 +220,7 @@ export default function ProjectDetail() {
     setClearingFeedback(true);
     try {
       await projectsApi.clearFeedback(project.id);
-      setProject((prev) => ({
-        ...prev,
-        client_feedback: null,
-        client_approved: null,
-        client_feedback_at: null,
-      }));
+      setProject((prev) => ({ ...prev, client_feedback: null, client_approved: null, client_feedback_at: null }));
       toast.success('Feedback cleared');
       setClearFeedbackOpen(false);
     } catch (err) {
@@ -312,30 +261,18 @@ export default function ProjectDetail() {
 
       if (editingTask) {
         const updated = await tasksApi.update(editingTask.id, payload);
-        setProject((prev) => ({
-          ...prev,
-          tasks: (prev.tasks || []).map((t) =>
-            t.id === editingTask.id ? { ...t, ...updated } : t
-          ),
-        }));
+        setProject((prev) => ({ ...prev, tasks: (prev.tasks || []).map((t) => (t.id === editingTask.id ? { ...t, ...updated } : t)) }));
         toast.success('Task updated');
       } else {
         const created = await tasksApi.create(project.id, payload);
-        setProject((prev) => ({
-          ...prev,
-          tasks: [...(prev.tasks || []), created],
-        }));
+        setProject((prev) => ({ ...prev, tasks: [...(prev.tasks || []), created] }));
         toast.success('Task added');
       }
       setIsTaskOpen(false);
       setEditingTask(null);
       setTaskForm(emptyTaskForm);
     } catch (err) {
-      const errors = err.response?.data?.errors;
-      const message = errors
-        ? Object.values(errors)[0][0]
-        : 'Failed to save task';
-      toast.error(message);
+      toast.error('Failed to save task');
     } finally {
       setTaskSubmitting(false);
     }
@@ -346,10 +283,7 @@ export default function ProjectDetail() {
     setTaskDeleting(true);
     try {
       await tasksApi.delete(taskDeleteTarget.id);
-      setProject((prev) => ({
-        ...prev,
-        tasks: (prev.tasks || []).filter((t) => t.id !== taskDeleteTarget.id),
-      }));
+      setProject((prev) => ({ ...prev, tasks: (prev.tasks || []).filter((t) => t.id !== taskDeleteTarget.id) }));
       toast.success('Task deleted');
       setTaskDeleteTarget(null);
     } catch (err) {
@@ -360,40 +294,24 @@ export default function ProjectDetail() {
   };
 
   // ============= FILE UPLOAD =============
-  const handleFileSelect = () => {
-    fileInputRef.current?.click();
-  };
+  const handleFileSelect = () => fileInputRef.current?.click();
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     if (file.size > 10 * 1024 * 1024) {
       toast.error('File too large. Max 10 MB.');
       e.target.value = '';
       return;
     }
-
     setUploading(true);
     setUploadProgress(0);
-
     try {
-      const uploaded = await attachmentsApi.upload(
-        project.id,
-        file,
-        setUploadProgress
-      );
-      setProject((prev) => ({
-        ...prev,
-        attachments: [uploaded, ...(prev.attachments || [])],
-      }));
+      const uploaded = await attachmentsApi.upload(project.id, file, setUploadProgress);
+      setProject((prev) => ({ ...prev, attachments: [uploaded, ...(prev.attachments || [])] }));
       toast.success('File uploaded');
     } catch (err) {
-      const errors = err.response?.data?.errors;
-      const message = errors
-        ? Object.values(errors)[0][0]
-        : err.response?.data?.message || 'Failed to upload file';
-      toast.error(message);
+      toast.error('Failed to upload file');
     } finally {
       setUploading(false);
       setUploadProgress(0);
@@ -401,31 +319,19 @@ export default function ProjectDetail() {
     }
   };
 
-  // ============= FILE DOWNLOAD (Direct fetch, bypass module) =============
+  // ============= FILE DOWNLOAD =============
   const handleFileDownload = async (file) => {
     if (downloadingId) return;
     setDownloadingId(file.id);
     try {
       const token = localStorage.getItem('token');
-
-      const response = await fetch(
-        `${API_URL}/attachments/${file.id}/download`,
-        {
-          method: 'GET',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/json',
-          },
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
+      const response = await fetch(`${API_URL}/attachments/${file.id}/download`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
-
       const a = document.createElement('a');
       a.href = url;
       a.download = file.name || file.original_name || 'file';
@@ -433,10 +339,8 @@ export default function ProjectDetail() {
       a.click();
       a.remove();
       window.URL.revokeObjectURL(url);
-
       toast.success('Download started');
     } catch (err) {
-      console.error('Download error:', err);
       toast.error('Failed to download file');
     } finally {
       setDownloadingId(null);
@@ -449,21 +353,11 @@ export default function ProjectDetail() {
     setAttachmentDeleting(true);
     try {
       await attachmentsApi.delete(attachmentDeleteTarget.id);
-      setProject((prev) => ({
-        ...prev,
-        attachments: (prev.attachments || []).filter(
-          (a) => a.id !== attachmentDeleteTarget.id
-        ),
-      }));
+      setProject((prev) => ({ ...prev, attachments: (prev.attachments || []).filter((a) => a.id !== attachmentDeleteTarget.id) }));
       toast.success('File deleted');
       setAttachmentDeleteTarget(null);
     } catch (err) {
-      console.error('Delete error:', err.response?.data || err);
-      const errors = err.response?.data?.errors;
-      const message = errors
-        ? Object.values(errors)[0][0]
-        : err.response?.data?.message || 'Failed to delete file';
-      toast.error(message);
+      toast.error('Failed to delete file');
     } finally {
       setAttachmentDeleting(false);
     }
@@ -471,23 +365,17 @@ export default function ProjectDetail() {
 
   // ============= LOADING / ERROR =============
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 size={22} className="text-text-muted animate-spin" />
-      </div>
-    );
+    return <div className="flex justify-center py-20"><Loader2 size={32} className="text-violet-500 animate-spin" /></div>;
   }
 
   if (error || !project) {
     return (
-      <div className="text-center py-16 px-4">
-        <div className="w-12 h-12 rounded-xl bg-danger/10 flex items-center justify-center mx-auto mb-4">
-          <FolderKanban size={22} className="text-danger" />
+      <div className="text-center py-20">
+        <div className="w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center mx-auto mb-4 border border-rose-100 dark:border-rose-500/20">
+          <FolderKanban size={28} className="text-rose-500" />
         </div>
-        <h2 className="text-lg font-semibold text-text-primary mb-2">
-          {error || 'Project not found'}
-        </h2>
-        <Link to="/projects" className="btn-primary mt-4 inline-flex">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-2">{error || 'Project not found'}</h2>
+        <Link to="/projects" className="inline-flex items-center justify-center px-5 py-2.5 mt-4 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 dark:bg-[#121214] dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all shadow-sm">
           Back to Projects
         </Link>
       </div>
@@ -496,239 +384,119 @@ export default function ProjectDetail() {
 
   // ============= COMPUTED =============
   const tasksArray = Array.isArray(project.tasks) ? project.tasks : [];
-  const attachmentsArray = Array.isArray(project.attachments)
-    ? project.attachments
-    : [];
-
+  const attachmentsArray = Array.isArray(project.attachments) ? project.attachments : [];
   const doneCount = tasksArray.filter((t) => t.status === 'done').length;
-  const progress =
-    tasksArray.length > 0
-      ? Math.round((doneCount / tasksArray.length) * 100)
-      : project.progress || 0;
-
-  const formattedDeadline = project.deadline
-    ? new Date(project.deadline).toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-      })
-    : '—';
-
+  const progress = tasksArray.length > 0 ? Math.round((doneCount / tasksArray.length) * 100) : project.progress || 0;
+  const formattedDeadline = project.deadline ? new Date(project.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
   const hasFeedback = !!project.client_feedback_at;
-  const shareUrl = project.share_token
-    ? `${window.location.origin}/p/${project.share_token}`
-    : '';
+  const shareUrl = project.share_token ? `${window.location.origin}/p/${project.share_token}` : '';
 
   return (
-    <div>
+    <div className="max-w-6xl mx-auto font-sans pb-12">
       {/* Back */}
-      <Link
-        to="/projects"
-        className="inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary transition-colors mb-4"
-      >
-        <ArrowLeft size={14} strokeWidth={2} />
-        Back to Projects
+      <Link to="/projects" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors mb-6">
+        <ArrowLeft size={16} strokeWidth={2.5} /> Back to Projects
       </Link>
 
       {/* Header */}
-      <div className="flex flex-col gap-4 mb-6">
-        <div className="flex items-start gap-3 sm:gap-4 min-w-0">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-accent-subtle flex items-center justify-center flex-shrink-0">
-            <FolderKanban
-              size={20}
-              strokeWidth={1.75}
-              className="text-accent"
-            />
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
+        <div className="flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 flex items-center justify-center shadow-sm">
+            <FolderKanban size={24} className="text-violet-600 dark:text-violet-400" />
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 mb-1 flex-wrap">
-              <h2 className="text-lg sm:text-2xl heading-tighter text-text-primary break-all">
+          <div>
+            <div className="flex items-center gap-3 mb-1">
+              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
                 {project.name}
-              </h2>
-              <span
-                className={
-                  projectStatusStyles[project.status] || 'badge-neutral'
-                }
-              >
+              </h1>
+              <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider border ${projectStatusStyles[project.status]}`}>
                 {(project.status || 'active').replace('_', ' ')}
               </span>
             </div>
-            {project.client?.name && (
-              <p className="text-sm text-text-muted truncate">
-                {project.client.name}
-              </p>
-            )}
+            <p className="text-base font-medium text-slate-500 dark:text-slate-400">
+              {project.client?.name || 'No client assigned'}
+            </p>
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
-          <button
-            onClick={openEdit}
-            className="btn-secondary justify-center"
-          >
-            <Pencil size={14} strokeWidth={2} />
-            Edit
+        {/* Global Action Buttons */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={openEdit} className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 dark:bg-[#121214] dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all shadow-sm">
+            <Pencil size={16} className="mr-2" /> Edit
           </button>
-          <button
-            onClick={handleShare}
-            disabled={shareLoading}
-            className="btn-secondary justify-center"
-          >
-            <Share2 size={14} strokeWidth={2} />
-            {shareLoading ? 'Loading...' : 'Share'}
+          <button onClick={handleShare} disabled={shareLoading} className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 dark:bg-[#121214] dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all shadow-sm">
+            <Share2 size={16} className="mr-2" /> Share
           </button>
-          <button
-            onClick={() => setShowDelete(true)}
-            className="btn-secondary justify-center text-danger hover:text-danger hover:bg-danger/5 col-span-2 sm:col-span-1"
-          >
-            <Trash2 size={14} strokeWidth={2} />
-            Delete
+          <button onClick={() => setShowDelete(true)} className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-rose-600 bg-rose-50 rounded-xl hover:bg-rose-100 transition-all dark:text-rose-400 dark:bg-rose-500/10 dark:hover:bg-rose-500/20">
+            <Trash2 size={16} className="mr-2" /> Delete
           </button>
         </div>
       </div>
 
       {/* Info Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6">
-        <div className="card">
-          <div className="flex items-center gap-3">
-            <User
-              size={16}
-              strokeWidth={1.75}
-              className="text-text-subtle flex-shrink-0"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-text-subtle uppercase tracking-wider">
-                Client
-              </p>
-              <p className="text-sm text-text-primary mt-0.5 truncate">
-                {project.client?.name || '—'}
-              </p>
-            </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm">
+          <div className="flex items-center gap-2 mb-3">
+            <User size={16} className="text-slate-400" />
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Client</p>
           </div>
+          <p className="text-base font-bold text-slate-900 dark:text-white truncate">{project.client?.name || '—'}</p>
         </div>
-        <div className="card">
-          <div className="flex items-center gap-3">
-            <Calendar
-              size={16}
-              strokeWidth={1.75}
-              className="text-text-subtle flex-shrink-0"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-text-subtle uppercase tracking-wider">
-                Deadline
-              </p>
-              <p className="text-sm text-text-primary mt-0.5">
-                {formattedDeadline}
-              </p>
-            </div>
+        <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm">
+          <div className="flex items-center gap-2 mb-3">
+            <Calendar size={16} className="text-slate-400" />
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Deadline</p>
           </div>
+          <p className="text-base font-bold text-slate-900 dark:text-white">{formattedDeadline}</p>
         </div>
-        <div className="card">
-          <div className="flex items-center gap-3">
-            <CheckCircle2
-              size={16}
-              strokeWidth={1.75}
-              className="text-text-subtle flex-shrink-0"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-text-subtle uppercase tracking-wider">
-                Progress
-              </p>
-              <p className="text-sm text-text-primary mt-0.5 tabular-nums">
-                {progress}% ({doneCount}/{tasksArray.length})
-              </p>
-            </div>
+        <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm">
+          <div className="flex items-center gap-2 mb-3">
+            <CheckCircle2 size={16} className="text-slate-400" />
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Progress</p>
           </div>
+          <p className="text-base font-bold text-slate-900 dark:text-white tabular-nums">{progress}% <span className="text-slate-400 font-medium text-sm">({doneCount}/{tasksArray.length} tasks)</span></p>
         </div>
       </div>
 
       {/* Progress Bar */}
-      <div className="card mb-6">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-medium uppercase tracking-wider text-text-subtle">
-            Overall Progress
-          </span>
-          <span className="text-sm font-semibold text-text-primary tabular-nums">
-            {progress}%
-          </span>
+      <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm mb-8">
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Overall Progress</span>
+          <span className="text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">{progress}%</span>
         </div>
-        <div className="h-2 bg-bg-hover rounded-full overflow-hidden">
-          <div
-            className="h-full bg-accent transition-all duration-500"
-            style={{ width: `${progress}%` }}
-          />
+        <div className="h-2 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-violet-500 to-indigo-500 transition-all duration-1000 rounded-full" style={{ width: `${progress}%` }} />
         </div>
       </div>
 
-      {/* ========== CLIENT FEEDBACK CARD ========== */}
+      {/* Client Feedback Card */}
       {hasFeedback && (
-        <div className="mb-6">
-          <h2 className="text-base font-semibold text-text-primary mb-4 flex items-center gap-2">
-            <MessageSquare size={16} strokeWidth={1.75} />
-            Client Feedback
+        <div className="mb-8">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+            <MessageSquare size={18} className="text-slate-400" /> Client Feedback
           </h2>
-          <div
-            className={`card ${
-              project.client_approved
-                ? 'border-success/30 bg-success/5'
-                : 'border-warning/30 bg-warning/5'
-            }`}
-          >
-            <div className="flex items-start gap-3">
-              <div
-                className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                  project.client_approved
-                    ? 'bg-success/10'
-                    : 'bg-warning/10'
-                }`}
-              >
-                {project.client_approved ? (
-                  <CheckCircle2 size={20} className="text-success" />
-                ) : (
-                  <AlertCircle size={20} className="text-warning" />
-                )}
+          <div className={`border rounded-2xl p-6 shadow-sm ${project.client_approved ? 'bg-emerald-50/50 dark:bg-emerald-500/5 border-emerald-200 dark:border-emerald-500/20' : 'bg-amber-50/50 dark:bg-amber-500/5 border-amber-200 dark:border-amber-500/20'}`}>
+            <div className="flex items-start gap-4">
+              <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 border ${project.client_approved ? 'bg-emerald-100 text-emerald-600 border-emerald-200 dark:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/30' : 'bg-amber-100 text-amber-600 border-amber-200 dark:bg-amber-500/20 dark:text-amber-400 dark:border-amber-500/30'}`}>
+                {project.client_approved ? <CheckCircle2 size={24} /> : <AlertCircle size={24} />}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p
-                      className={`text-sm font-semibold ${
-                        project.client_approved
-                          ? 'text-success'
-                          : 'text-warning'
-                      }`}
-                    >
-                      {project.client_approved
-                        ? 'Client approved this project'
-                        : 'Client requested changes'}
+                <div className="flex items-start justify-between gap-4 mb-2">
+                  <div>
+                    <p className={`text-base font-extrabold ${project.client_approved ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                      {project.client_approved ? 'Client approved this project' : 'Client requested changes'}
                     </p>
-                    <p className="text-xs text-text-muted mt-0.5">
-                      {new Date(project.client_feedback_at).toLocaleString(
-                        'en-US',
-                        {
-                          month: 'short',
-                          day: 'numeric',
-                          year: 'numeric',
-                          hour: 'numeric',
-                          minute: '2-digit',
-                        }
-                      )}
+                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+                      Submitted on {new Date(project.client_feedback_at).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
                     </p>
                   </div>
-                  <button
-                    onClick={() => setClearFeedbackOpen(true)}
-                    className="p-1.5 rounded-lg text-text-muted hover:text-danger hover:bg-danger/5 transition-colors flex-shrink-0"
-                    title="Clear feedback"
-                  >
-                    <X size={14} strokeWidth={1.75} />
+                  <button onClick={() => setClearFeedbackOpen(true)} className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors" title="Clear feedback">
+                    <X size={18} />
                   </button>
                 </div>
                 {project.client_feedback && (
-                  <div className="mt-3 p-3 rounded-lg bg-bg-base/60 border border-border">
-                    <p className="text-sm text-text-body whitespace-pre-wrap break-words">
-                      {project.client_feedback}
-                    </p>
+                  <div className="mt-4 p-4 rounded-xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10">
+                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{project.client_feedback}</p>
                   </div>
                 )}
               </div>
@@ -739,526 +507,237 @@ export default function ProjectDetail() {
 
       {/* Description */}
       {project.description && (
-        <div className="card mb-6">
-          <p className="text-xs text-text-subtle uppercase tracking-wider mb-2">
-            Description
+        <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-sm mb-8">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-2">
+            <FileText size={14} /> Description
           </p>
-          <p className="text-sm text-text-body whitespace-pre-wrap break-words">
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
             {project.description}
           </p>
         </div>
       )}
 
-      {/* ========== TASKS ========== */}
-      <div className="mb-6">
+      {/* Tasks Section */}
+      <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-text-primary">
-            Tasks ({tasksArray.length})
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            Tasks <span className="text-slate-400 font-medium text-sm ml-1">({tasksArray.length})</span>
           </h2>
-          <button
-            onClick={openAddTask}
-            className="text-xs text-accent hover:text-accent-hover font-medium flex items-center gap-1"
-          >
-            <Plus size={14} strokeWidth={2} />
-            Add Task
+          <button onClick={openAddTask} className="inline-flex items-center justify-center px-4 py-2 text-sm font-bold text-violet-600 bg-violet-50 rounded-xl hover:bg-violet-100 dark:text-violet-400 dark:bg-violet-500/10 dark:hover:bg-violet-500/20 transition-all">
+            <Plus size={16} className="mr-1.5" strokeWidth={2.5} /> Add Task
           </button>
         </div>
 
         {tasksArray.length === 0 ? (
-          <div className="card text-center py-12">
-            <p className="text-sm text-text-muted">No tasks yet.</p>
-            <button
-              onClick={openAddTask}
-              className="btn-primary mt-4 inline-flex"
-            >
-              <Plus size={16} strokeWidth={2} />
-              Add First Task
+          <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl py-16 text-center shadow-sm">
+            <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 size={28} className="text-slate-400" />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">No tasks yet</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mb-6">Add your first task to start tracking progress.</p>
+            <button onClick={openAddTask} className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md">
+              <Plus size={16} className="mr-2" /> Add First Task
             </button>
           </div>
         ) : (
-          <div className="bg-bg-card border border-border rounded-xl overflow-hidden">
-            {tasksArray.map((task, index) => {
-              const Icon = statusIcon[task.status] || Circle;
-              return (
-                <div
-                  key={task.id}
-                  className={`group flex items-start gap-3 p-4 hover:bg-bg-hover transition-colors ${
-                    index !== tasksArray.length - 1
-                      ? 'border-b border-border'
-                      : ''
-                  }`}
-                >
-                  <Icon
-                    size={18}
-                    strokeWidth={2}
-                    className={`flex-shrink-0 mt-0.5 ${
-                      statusColor[task.status] || 'text-text-subtle'
-                    }`}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p
-                      className={`text-sm ${
-                        task.status === 'done'
-                          ? 'text-text-subtle line-through'
-                          : 'text-text-primary'
-                      }`}
-                    >
-                      {task.title}
-                    </p>
-                    {task.description && (
-                      <p className="text-xs text-text-muted mt-1 line-clamp-2">
-                        {task.description}
-                      </p>
-                    )}
-                    {task.due_date && (
-                      <p className="text-xs text-text-subtle mt-1">
-                        Due{' '}
-                        {new Date(task.due_date).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </p>
-                    )}
+          <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
+            <div className="divide-y divide-slate-100 dark:divide-white/5">
+              {tasksArray.map((task) => {
+                const Icon = statusIcon[task.status] || Circle;
+                return (
+                  <div key={task.id} className="group flex items-center justify-between p-4 sm:px-6 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors gap-4">
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5 ${statusColor[task.status]}`}>
+                        <Icon size={16} strokeWidth={2.5} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className={`text-sm font-bold truncate ${task.status === 'done' ? 'text-slate-400 line-through' : 'text-slate-900 dark:text-white'}`}>
+                          {task.title}
+                        </p>
+                        {task.due_date && (
+                          <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mt-1">Due {new Date(task.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <span className={`hidden sm:inline-flex px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${task.status === 'done' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20' : task.status === 'doing' ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20' : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-white/10 dark:text-slate-300 dark:border-white/10'}`}>
+                        {task.status.replace('_', ' ')}
+                      </span>
+                      <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onClick={() => openEditTask(task)} className="p-2 rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-colors">
+                          <Pencil size={16} strokeWidth={2} />
+                        </button>
+                        <button onClick={() => setTaskDeleteTarget(task)} className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
+                          <Trash2 size={16} strokeWidth={2} />
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <span
-                    className={
-                      task.status === 'done'
-                        ? 'badge-success'
-                        : task.status === 'doing'
-                        ? 'badge-warning'
-                        : 'badge-neutral'
-                    }
-                  >
-                    {task.status.replace('_', ' ')}
-                  </span>
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
-                    <button
-                      onClick={() => openEditTask(task)}
-                      className="p-1.5 rounded-lg text-text-muted hover:text-accent hover:bg-accent-subtle transition-colors"
-                      title="Edit task"
-                    >
-                      <Pencil size={13} strokeWidth={1.75} />
-                    </button>
-                    <button
-                      onClick={() => setTaskDeleteTarget(task)}
-                      className="p-1.5 rounded-lg text-text-muted hover:text-danger hover:bg-danger/5 transition-colors"
-                      title="Delete task"
-                    >
-                      <Trash2 size={13} strokeWidth={1.75} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
 
-      {/* ========== FILES ========== */}
-      <div className="mb-6">
+      {/* Files Section */}
+      <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-semibold text-text-primary">
-            Files ({attachmentsArray.length})
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            Files <span className="text-slate-400 font-medium text-sm ml-1">({attachmentsArray.length})</span>
           </h2>
-          <button
-            onClick={handleFileSelect}
-            disabled={uploading}
-            className="text-xs text-accent hover:text-accent-hover font-medium flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {uploading ? (
-              <>
-                <Loader2 size={14} className="animate-spin" />
-                Uploading {uploadProgress}%
-              </>
-            ) : (
-              <>
-                <Upload size={14} strokeWidth={2} />
-                Upload File
-              </>
-            )}
+          <button onClick={handleFileSelect} disabled={uploading} className="inline-flex items-center justify-center px-4 py-2 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 dark:bg-[#121214] dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all shadow-sm disabled:opacity-50">
+            {uploading ? <><Loader2 size={16} className="mr-2 animate-spin" /> Uploading {uploadProgress}%</> : <><Upload size={16} className="mr-2" /> Upload File</>}
           </button>
         </div>
 
-        <input
-          type="file"
-          ref={fileInputRef}
-          onChange={handleFileChange}
-          className="hidden"
-          accept=".jpg,.jpeg,.png,.gif,.webp,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z,.gz"
-        />
+        <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".jpg,.jpeg,.png,.gif,.webp,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z,.gz" />
 
         {attachmentsArray.length === 0 ? (
-          <div className="card text-center py-12">
-            <div className="w-12 h-12 rounded-xl bg-accent-subtle flex items-center justify-center mx-auto mb-3">
-              <Upload size={20} className="text-accent" />
+          <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl py-16 text-center shadow-sm">
+            <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 flex items-center justify-center mx-auto mb-4">
+              <Upload size={28} className="text-slate-400" />
             </div>
-            <p className="text-sm text-text-muted mb-4">
-              No files uploaded yet.
-            </p>
-            <button
-              onClick={handleFileSelect}
-              disabled={uploading}
-              className="btn-primary inline-flex"
-            >
-              <Upload size={16} strokeWidth={2} />
-              Upload First File
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">No files yet</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mb-6">Upload images, PDFs, or documents to share with your client.</p>
+            <button onClick={handleFileSelect} className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md">
+              <Upload size={16} className="mr-2" /> Upload First File
             </button>
-            <p className="text-xs text-text-subtle mt-3">
-              Images, PDFs, Docs, Archives — Max 10 MB
-            </p>
           </div>
         ) : (
-          <div className="bg-bg-card border border-border rounded-xl overflow-hidden">
-            {attachmentsArray.map((file, index) => {
-              const Icon = getFileIcon(file.mime_type);
-              const isDownloading = downloadingId === file.id;
-              return (
-                <div
-                  key={file.id}
-                  className={`group flex items-center gap-3 p-3 sm:p-4 hover:bg-bg-hover transition-colors ${
-                    index !== attachmentsArray.length - 1
-                      ? 'border-b border-border'
-                      : ''
-                  }`}
-                >
-                  <div className="w-9 h-9 rounded-lg bg-accent-subtle flex items-center justify-center flex-shrink-0">
-                    <Icon
-                      size={16}
-                      className="text-accent"
-                      strokeWidth={1.75}
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-text-primary truncate">
-                      {file.name || file.original_name}
-                    </p>
-                    <p className="text-xs text-text-subtle mt-0.5">
-                      {formatBytes(file.size)}
-                    </p>
-                  </div>
+          <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
+            <div className="divide-y divide-slate-100 dark:divide-white/5">
+              {attachmentsArray.map((file) => {
+                const Icon = getFileIcon(file.mime_type);
+                const isDownloading = downloadingId === file.id;
+                return (
+                  <div key={file.id} className="group flex items-center gap-4 p-4 sm:px-6 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center flex-shrink-0 group-hover:bg-violet-50 dark:group-hover:bg-violet-500/10 transition-colors">
+                      <Icon size={18} className="text-slate-500 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                        {file.name || file.original_name}
+                      </p>
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+                        {formatBytes(file.size)}
+                      </p>
+                    </div>
 
-                  <button
-                    onClick={() => handleFileDownload(file)}
-                    disabled={isDownloading}
-                    className="p-1.5 rounded-lg text-text-muted hover:text-accent hover:bg-accent-subtle transition-colors disabled:opacity-50"
-                    title="Download"
-                  >
-                    {isDownloading ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : (
-                      <Download size={14} strokeWidth={1.75} />
-                    )}
-                  </button>
-
-                  <button
-                    onClick={() => setAttachmentDeleteTarget(file)}
-                    className="p-1.5 rounded-lg text-text-muted hover:text-danger hover:bg-danger/5 transition-colors"
-                    title="Delete file"
-                  >
-                    <Trash2 size={14} strokeWidth={1.75} />
-                  </button>
-                </div>
-              );
-            })}
+                    <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={() => handleFileDownload(file)} disabled={isDownloading} className="p-2 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-white/10 transition-colors disabled:opacity-50">
+                        {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} strokeWidth={2} />}
+                      </button>
+                      <button onClick={() => setAttachmentDeleteTarget(file)} className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition-colors">
+                        <Trash2 size={16} strokeWidth={2} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
 
-      {/* ========== EDIT PROJECT MODAL ========== */}
-      <Modal
-        isOpen={isEditOpen}
-        onClose={() => setIsEditOpen(false)}
-        title="Edit Project"
-      >
+      {/* ========== MODALS ========== */}
+
+      {/* Edit Project Modal */}
+      <Modal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} title="Edit Project">
         <form onSubmit={handleEditSubmit} className="space-y-4">
           <div>
-            <label className="label">Project Name *</label>
-            <input
-              type="text"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="input"
-              required
-            />
+            <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Project Name *</label>
+            <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20" required />
           </div>
-
           <div>
-            <label className="label">Client</label>
-            <select
-              value={form.client_id}
-              onChange={(e) =>
-                setForm({ ...form, client_id: e.target.value })
-              }
-              className="input"
-            >
+            <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Client</label>
+            <select value={form.client_id} onChange={(e) => setForm({ ...form, client_id: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20">
               <option value="">— No client —</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
+              {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </div>
-
           <div>
-            <label className="label">Description</label>
-            <textarea
-              value={form.description}
-              onChange={(e) =>
-                setForm({ ...form, description: e.target.value })
-              }
-              className="input min-h-[70px] resize-none"
-            />
+            <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Description</label>
+            <textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 min-h-[80px] resize-none" />
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Status</label>
-              <select
-                value={form.status}
-                onChange={(e) =>
-                  setForm({ ...form, status: e.target.value })
-                }
-                className="input"
-              >
+              <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Status</label>
+              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20">
                 <option value="active">Active</option>
                 <option value="completed">Completed</option>
                 <option value="on_hold">On Hold</option>
               </select>
             </div>
             <div>
-              <label className="label">Progress (%)</label>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                value={form.progress}
-                onChange={(e) =>
-                  setForm({ ...form, progress: e.target.value })
-                }
-                className="input"
-              />
+              <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Progress (%)</label>
+              <input type="number" min="0" max="100" value={form.progress} onChange={(e) => setForm({ ...form, progress: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20" />
             </div>
           </div>
-
           <div>
-            <label className="label">Deadline</label>
-            <input
-              type="date"
-              value={form.deadline}
-              onChange={(e) =>
-                setForm({ ...form, deadline: e.target.value })
-              }
-              className="input"
-            />
+            <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Deadline</label>
+            <input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20" />
           </div>
-
           <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setIsEditOpen(false)}
-              className="btn-secondary flex-1"
-              disabled={submitting}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn-primary flex-1"
-              disabled={submitting}
-            >
-              {submitting ? 'Saving...' : 'Save Changes'}
-            </button>
+            <button type="button" onClick={() => setIsEditOpen(false)} className="flex-1 py-3 rounded-xl text-sm font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 dark:bg-transparent dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all" disabled={submitting}>Cancel</button>
+            <button type="submit" className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md" disabled={submitting}>{submitting ? 'Saving...' : 'Save Changes'}</button>
           </div>
         </form>
       </Modal>
 
-      {/* ========== SHARE MODAL ========== */}
-      <Modal
-        isOpen={showShare}
-        onClose={() => setShowShare(false)}
-        title="Share Project"
-      >
+      {/* Share Modal */}
+      <Modal isOpen={showShare} onClose={() => setShowShare(false)} title="Share Project">
         <div className="space-y-4">
-          <p className="text-sm text-text-muted">
-            Share this link with your client so they can view the project
-            progress and give feedback.
-          </p>
-
-          <div className="flex items-center gap-2 p-3 bg-bg-hover rounded-lg border border-border">
-            <input
-              type="text"
-              value={shareUrl}
-              readOnly
-              className="flex-1 bg-transparent text-xs text-text-primary outline-none truncate"
-            />
-            <button
-              onClick={copyShareLink}
-              className="p-2 rounded-lg bg-accent text-white hover:bg-accent-hover transition-colors flex-shrink-0"
-              title="Copy link"
-            >
-              <Copy size={14} strokeWidth={2} />
-            </button>
+          <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Share this link with your client so they can view the project progress and give feedback.</p>
+          <div className="flex items-center gap-2 p-2 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10">
+            <input type="text" value={shareUrl} readOnly className="flex-1 bg-transparent px-2 text-sm font-mono font-medium text-slate-700 dark:text-slate-300 outline-none truncate" />
+            <button onClick={copyShareLink} className="p-2.5 rounded-lg bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/10 transition-colors shadow-sm" title="Copy link"><Copy size={16} /></button>
           </div>
-
           <div className="flex gap-3 pt-2">
-            <button
-              onClick={handleUnshare}
-              disabled={shareLoading}
-              className="btn-secondary flex-1 text-danger hover:text-danger hover:bg-danger/5"
-            >
-              Stop Sharing
-            </button>
-            <button
-              onClick={() => setShowShare(false)}
-              className="btn-primary flex-1"
-            >
-              Done
-            </button>
+            <button onClick={handleUnshare} disabled={shareLoading} className="flex-1 py-3 rounded-xl text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 dark:text-rose-400 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 transition-all">Stop Sharing</button>
+            <button onClick={() => setShowShare(false)} className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md">Done</button>
           </div>
         </div>
       </Modal>
 
-      {/* ========== TASK MODAL ========== */}
-      <Modal
-        isOpen={isTaskOpen}
-        onClose={() => {
-          setIsTaskOpen(false);
-          setEditingTask(null);
-          setTaskForm(emptyTaskForm);
-        }}
-        title={editingTask ? 'Edit Task' : 'Add Task'}
-      >
+      {/* Task Modal */}
+      <Modal isOpen={isTaskOpen} onClose={() => { setIsTaskOpen(false); setEditingTask(null); setTaskForm(emptyTaskForm); }} title={editingTask ? 'Edit Task' : 'Add Task'}>
         <form onSubmit={handleTaskSubmit} className="space-y-4">
           <div>
-            <label className="label">Title *</label>
-            <input
-              type="text"
-              value={taskForm.title}
-              onChange={(e) =>
-                setTaskForm({ ...taskForm, title: e.target.value })
-              }
-              className="input"
-              placeholder="Task title"
-              required
-            />
+            <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Title *</label>
+            <input type="text" value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20" placeholder="Task title" required />
           </div>
-
           <div>
-            <label className="label">Description</label>
-            <textarea
-              value={taskForm.description}
-              onChange={(e) =>
-                setTaskForm({ ...taskForm, description: e.target.value })
-              }
-              className="input min-h-[80px] resize-none"
-              placeholder="Optional details..."
-            />
+            <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Description</label>
+            <textarea value={taskForm.description} onChange={(e) => setTaskForm({ ...taskForm, description: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 min-h-[80px] resize-none" placeholder="Optional details..." />
           </div>
-
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="label">Status</label>
-              <select
-                value={taskForm.status}
-                onChange={(e) =>
-                  setTaskForm({ ...taskForm, status: e.target.value })
-                }
-                className="input"
-              >
+              <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Status</label>
+              <select value={taskForm.status} onChange={(e) => setTaskForm({ ...taskForm, status: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20">
                 <option value="todo">To Do</option>
                 <option value="doing">In Progress</option>
                 <option value="done">Completed</option>
               </select>
             </div>
             <div>
-              <label className="label">Due Date</label>
-              <input
-                type="date"
-                value={taskForm.due_date}
-                onChange={(e) =>
-                  setTaskForm({ ...taskForm, due_date: e.target.value })
-                }
-                className="input"
-              />
+              <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Due Date</label>
+              <input type="date" value={taskForm.due_date} onChange={(e) => setTaskForm({ ...taskForm, due_date: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20" />
             </div>
           </div>
-
           <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => {
-                setIsTaskOpen(false);
-                setEditingTask(null);
-                setTaskForm(emptyTaskForm);
-              }}
-              className="btn-secondary flex-1"
-              disabled={taskSubmitting}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="btn-primary flex-1"
-              disabled={taskSubmitting}
-            >
-              {taskSubmitting
-                ? 'Saving...'
-                : editingTask
-                ? 'Update Task'
-                : 'Add Task'}
-            </button>
+            <button type="button" onClick={() => { setIsTaskOpen(false); setEditingTask(null); setTaskForm(emptyTaskForm); }} className="flex-1 py-3 rounded-xl text-sm font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 dark:bg-transparent dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all" disabled={taskSubmitting}>Cancel</button>
+            <button type="submit" className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md" disabled={taskSubmitting}>{taskSubmitting ? 'Saving...' : editingTask ? 'Update Task' : 'Add Task'}</button>
           </div>
         </form>
       </Modal>
 
-      {/* ========== DELETE PROJECT ========== */}
-      <ConfirmModal
-        isOpen={showDelete}
-        onClose={() => setShowDelete(false)}
-        onConfirm={handleDeleteConfirm}
-        title="Delete Project"
-        description={`Are you sure you want to delete "${project.name}"? All tasks and attachments will be lost. This cannot be undone.`}
-        confirmText="Delete Project"
-        loading={deleting}
-        variant="danger"
-      />
-
-      {/* ========== CLEAR FEEDBACK ========== */}
-      <ConfirmModal
-        isOpen={clearFeedbackOpen}
-        onClose={() => setClearFeedbackOpen(false)}
-        onConfirm={handleClearFeedback}
-        title="Clear Feedback"
-        description="This will remove the client's feedback. The client can submit a new response from the public share link."
-        confirmText="Clear Feedback"
-        loading={clearingFeedback}
-        variant="danger"
-      />
-
-      {/* ========== DELETE TASK ========== */}
-      <ConfirmModal
-        isOpen={!!taskDeleteTarget}
-        onClose={() => setTaskDeleteTarget(null)}
-        onConfirm={handleTaskDelete}
-        title="Delete Task"
-        description={`Delete task "${taskDeleteTarget?.title}"?`}
-        confirmText="Delete Task"
-        loading={taskDeleting}
-        variant="danger"
-      />
-
-      {/* ========== DELETE FILE ============ */}
-      <ConfirmModal
-        isOpen={!!attachmentDeleteTarget}
-        onClose={() => setAttachmentDeleteTarget(null)}
-        onConfirm={handleAttachmentDelete}
-        title="Delete File"
-        description={`Delete "${attachmentDeleteTarget?.name || attachmentDeleteTarget?.original_name}"? This cannot be undone.`}
-        confirmText="Delete File"
-        loading={attachmentDeleting}
-        variant="danger"
-      />
+      {/* Confirm Modals */}
+      <ConfirmModal isOpen={showDelete} onClose={() => setShowDelete(false)} onConfirm={handleDeleteConfirm} title="Delete Project" description={`Are you sure you want to delete "${project.name}"? All tasks and attachments will be lost. This cannot be undone.`} confirmText="Delete Project" loading={deleting} variant="danger" />
+      <ConfirmModal isOpen={clearFeedbackOpen} onClose={() => setClearFeedbackOpen(false)} onConfirm={handleClearFeedback} title="Clear Feedback" description="This will remove the client's feedback. The client can submit a new response from the public share link." confirmText="Clear Feedback" loading={clearingFeedback} variant="danger" />
+      <ConfirmModal isOpen={!!taskDeleteTarget} onClose={() => setTaskDeleteTarget(null)} onConfirm={handleTaskDelete} title="Delete Task" description={`Delete task "${taskDeleteTarget?.title}"?`} confirmText="Delete Task" loading={taskDeleting} variant="danger" />
+      <ConfirmModal isOpen={!!attachmentDeleteTarget} onClose={() => setAttachmentDeleteTarget(null)} onConfirm={handleAttachmentDelete} title="Delete File" description={`Delete "${attachmentDeleteTarget?.name || attachmentDeleteTarget?.original_name}"? This cannot be undone.`} confirmText="Delete File" loading={attachmentDeleting} variant="danger" />
     </div>
   );
 }
