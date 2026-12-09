@@ -12,17 +12,9 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class AttachmentController extends Controller
 {
-    /**
-     * Allowed MIME types for upload.
-     */
-    protected const ALLOWED_MIMES = [
-        // Images
-        'image/jpeg',
-        'image/png',
-        'image/gif',
-        'image/webp',
-        'image/svg+xml',
-        // Documents
+    /** MIME types detected from the file contents that may be stored. */
+    private const ALLOWED_MIMES = [
+        'image/jpeg', 'image/png', 'image/gif', 'image/webp',
         'application/pdf',
         'application/msword',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -30,198 +22,135 @@ class AttachmentController extends Controller
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/vnd.ms-powerpoint',
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        // Text
-        'text/plain',
-        'text/csv',
-        // Archives
-        'application/zip',
-        'application/x-zip-compressed',
-        'application/x-rar-compressed',
-        'application/x-7z-compressed',
-        'application/gzip',
-        // Fallback (some files detect as octet-stream)
+        'text/plain', 'text/csv',
+        'application/zip', 'application/x-zip-compressed',
+        'application/x-rar-compressed', 'application/vnd.rar',
+        'application/x-7z-compressed', 'application/gzip',
+        // Some Office and archive files are detected as a generic binary.
         'application/octet-stream',
     ];
 
-    /**
-     * Allowed file extensions (as fallback if mime detection fails).
-     */
-    protected const ALLOWED_EXTENSIONS = [
-        'jpg', 'jpeg', 'png', 'gif', 'webp', 'svg',
-        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
-        'txt', 'csv',
-        'zip', 'rar', '7z', 'gz',
-    ];
+    private const ALLOWED_EXTENSIONS = 'jpg,jpeg,png,gif,webp,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,rar,7z,gz';
+
+    public function index(Project $project)
+    {
+        $this->authorize('view', $project);
+
+        return response()->json(
+            $project->attachments()->latest()->latest('id')->get()->map(fn ($a) => $this->present($a))
+        );
+    }
 
     public function upload(Request $request, Project $project)
     {
-        $this->authorizeProject($request, $project);
+        $this->authorize('update', $project);
 
         $request->validate([
-            'file' => [
-                'required',
-                'file',
-                'max:10240', // 10 MB
-                'mimes:jpg,jpeg,png,gif,webp,svg,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,rar,7z,gz',
-            ],
+            'file' => ['required', 'file', 'max:10240', 'mimes:'.self::ALLOWED_EXTENSIONS],
         ]);
 
         $file = $request->file('file');
+        $mime = $file->getMimeType();
 
-        // Detect real MIME from file contents (not client-provided)
-        $realMime = $file->getMimeType();
-
-        // Additional safety: verify mime is in our allowed list
-        if (! in_array($realMime, self::ALLOWED_MIMES, true)) {
+        if (! in_array($mime, self::ALLOWED_MIMES, true)) {
             return response()->json([
-                'errors' => [
-                    'file' => ['File type not allowed.'],
-                ],
+                'message' => 'File type not allowed.',
+                'errors' => ['file' => ['File type not allowed.']],
             ], 422);
         }
 
-        // Sanitize original name (strip path, keep only filename)
-        $originalName = basename($file->getClientOriginalName());
-
-        // Generate safe filename
         $extension = strtolower($file->getClientOriginalExtension());
-        if (! in_array($extension, self::ALLOWED_EXTENSIONS, true)) {
-            $extension = $file->extension() ?: 'bin';
-        }
-
-        $filename = Str::random(40) . ($extension ? '.' . $extension : '');
-        $path = $file->storeAs('attachments/' . $project->id, $filename, 'local');
+        $path = $file->storeAs(
+            'attachments/'.$project->id,
+            Str::random(40).'.'.$extension,
+            $this->disk()
+        );
 
         $attachment = $project->attachments()->create([
             'user_id' => $request->user()->id,
-            'original_name' => $originalName,
+            'original_name' => Str::limit(basename($file->getClientOriginalName()), 250, ''),
             'path' => $path,
-            'mime_type' => $realMime,
+            'mime_type' => $mime,
             'size' => $file->getSize(),
         ]);
 
-        return response()->json([
-            'id' => $attachment->id,
-            'name' => $attachment->original_name,
-            'size' => $attachment->size,
-            'mime_type' => $attachment->mime_type,
-            'created_at' => $attachment->created_at,
-            'url' => url("/api/attachments/{$attachment->id}/download"),
-        ], 201);
+        return response()->json($this->present($attachment), 201);
     }
 
-    public function index(Request $request, Project $project)
-    {
-        $this->authorizeProject($request, $project);
-
-        $attachments = $project->attachments()
-            ->latest()
-            ->get()
-            ->map(function ($a) {
-                return [
-                    'id' => $a->id,
-                    'name' => $a->original_name,
-                    'size' => $a->size,
-                    'mime_type' => $a->mime_type,
-                    'created_at' => $a->created_at,
-                    'url' => url("/api/attachments/{$a->id}/download"),
-                ];
-            });
-
-        return response()->json($attachments);
-    }
-
+    /**
+     * Download a file. This route sits outside the auth middleware so the
+     * public share page can use it; owners send their Bearer token.
+     */
     public function download(Request $request, Attachment $attachment)
     {
-        // Manually resolve user from Bearer token.
-        // This route is outside the auth:sanctum middleware group, so
-        // $request->user() would return null. We decode the token ourselves.
-        $user = $this->resolveUserFromToken($request);
+        $user = $this->userFromToken($request);
+        $project = $attachment->attachable;
 
-        $attachable = $attachment->attachable;
+        $isOwner = $user && $project instanceof Project && (int) $project->user_id === (int) $user->id;
+        $isPublic = $project instanceof Project && $project->is_public;
 
-        // User is authorized if:
-        // 1. They uploaded this attachment, OR
-        // 2. They own the project this attachment belongs to, OR
-        // 3. The project is publicly shared
-        $isUploader =
-            $user && (int) $attachment->user_id === (int) $user->id;
-        $isProjectOwner =
-            $user &&
-            $attachable instanceof Project &&
-            (int) $attachable->user_id === (int) $user->id;
-        $isPublicProject =
-            $attachable instanceof Project && (bool) $attachable->is_public;
-
-        if (! $isUploader && ! $isProjectOwner && ! $isPublicProject) {
+        if (! $isOwner && ! $isPublic) {
             abort(403, 'Unauthorized.');
         }
 
-        if (! Storage::disk('local')->exists($attachment->path)) {
+        $disk = Storage::disk($this->disk());
+
+        if (! $disk->exists($attachment->path)) {
             abort(404, 'File not found.');
         }
 
-        $fullPath = Storage::disk('local')->path($attachment->path);
-
-        return response()->download($fullPath, $attachment->original_name);
+        return $disk->download($attachment->path, $attachment->original_name, [
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function destroy(Request $request, Attachment $attachment)
     {
-        // Same manual token resolution — destroy can also be hit
-        // from routes outside the auth middleware group in some setups.
-        $user = $this->resolveUserFromToken($request);
+        $project = $attachment->attachable;
 
-        if (! $user) {
-            abort(401, 'Unauthenticated.');
+        if (! $project instanceof Project) {
+            abort(404);
         }
 
-        $attachable = $attachment->attachable;
+        $this->authorize('update', $project);
 
-        // Only uploader OR project owner can delete
-        $isUploader = (int) $attachment->user_id === (int) $user->id;
-        $isProjectOwner =
-            $attachable instanceof Project &&
-            (int) $attachable->user_id === (int) $user->id;
-
-        if (! $isUploader && ! $isProjectOwner) {
-            abort(403, 'Unauthorized.');
-        }
-
-        if (Storage::disk('local')->exists($attachment->path)) {
-            Storage::disk('local')->delete($attachment->path);
-        }
-
+        Storage::disk($this->disk())->delete($attachment->path);
         $attachment->delete();
 
         return response()->json(['message' => 'Attachment deleted.']);
     }
 
-    /**
-     * Resolve the authenticated user from the Bearer token.
-     * Works even when the route has no auth middleware attached.
-     */
-    protected function resolveUserFromToken(Request $request)
+    private function present(Attachment $a): array
+    {
+        return [
+            'id' => $a->id,
+            'name' => $a->original_name,
+            'size' => $a->size,
+            'mime_type' => $a->mime_type,
+            'created_at' => $a->created_at,
+            'url' => url("/api/attachments/{$a->id}/download"),
+        ];
+    }
+
+    private function disk(): string
+    {
+        return config('filesystems.attachments_disk');
+    }
+
+    private function userFromToken(Request $request)
     {
         $token = $request->bearerToken();
-
-        if (! $token) {
-            return null;
-        }
-
-        $accessToken = PersonalAccessToken::findToken($token);
+        $accessToken = $token ? PersonalAccessToken::findToken($token) : null;
 
         if (! $accessToken) {
             return null;
         }
 
-        return $accessToken->tokenable;
-    }
-
-    protected function authorizeProject(Request $request, Project $project): void
-    {
-        if (! $request->user() || (int) $project->user_id !== (int) $request->user()->id) {
-            abort(403, 'Unauthorized.');
+        $expiration = config('sanctum.expiration');
+        if ($expiration && $accessToken->created_at->lte(now()->subMinutes($expiration))) {
+            return null;
         }
+
+        return $accessToken->tokenable;
     }
 }

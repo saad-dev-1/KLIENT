@@ -12,6 +12,13 @@ return [
 
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
 
+    // One-click demo account on the login page. See DemoSeeder.
+    'demo_enabled' => (bool) env('DEMO_ENABLED', false),
+    'demo_email' => env('DEMO_EMAIL', 'demo@klient.app'),
+
+    // Shared secret for the daily cron route (Vercel Cron sends it as a bearer token).
+    'cron_secret' => env('CRON_SECRET'),
+
     'timezone' => 'UTC',
 
     'locale' => env('APP_LOCALE', 'en'),

@@ -1,30 +1,37 @@
 <?php
+
 namespace App\Observers;
 
-use App\Models\Task;
 use App\Models\Activity;
+use App\Models\Task;
 
 class TaskObserver
 {
-    public function created(Task $task)
+    public function created(Task $task): void
     {
-        Activity::create([
-            'user_id' => $task->project->user_id,
-            'type' => 'task',
-            'action' => 'created',
-            'description' => "Task \"{$task->title}\" was added to {$task->project->name}",
-        ]);
+        Activity::log(
+            $task->project->user_id,
+            'task',
+            'created',
+            "Task \"{$task->title}\" was added to {$task->project->name}"
+        );
+
+        $task->project->syncProgress();
     }
 
-    public function updated(Task $task)
+    public function updated(Task $task): void
     {
         if ($task->wasChanged('status') && $task->status === 'done') {
-            Activity::create([
-                'user_id' => $task->project->user_id,
-                'type' => 'task',
-                'action' => 'completed',
-                'description' => "Task \"{$task->title}\" was completed",
-            ]);
+            Activity::log($task->project->user_id, 'task', 'completed', "Task \"{$task->title}\" was completed");
         }
+
+        if ($task->wasChanged('status')) {
+            $task->project->syncProgress();
+        }
+    }
+
+    public function deleted(Task $task): void
+    {
+        $task->project?->syncProgress();
     }
 }

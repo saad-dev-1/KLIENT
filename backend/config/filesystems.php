@@ -16,6 +16,13 @@ return [
     'default' => env('FILESYSTEM_DISK', 'local'),
 
     /*
+    | Disk for project attachments. Use "s3" in production: the local disk
+    | on hosts such as Railway is wiped on every deploy.
+    */
+
+    'attachments_disk' => env('ATTACHMENTS_DISK', 'local'),
+
+    /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------

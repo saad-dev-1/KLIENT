@@ -254,6 +254,12 @@
             letter-spacing: -0.3px;
         }
 
+        /* ============ SUMMARY ============ */
+        .summary-table { width: 260px; margin: 22px 0 0 auto; border-collapse: collapse; }
+        .summary-table td { padding: 5px 0; font-size: 12px; }
+        .s-label { color: #737373; text-align: left; }
+        .s-value { text-align: right; font-weight: bold; color: #0A0A0A; }
+
         /* ============ NOTES ============ */
         .notes {
             margin-top: 20px;
@@ -409,6 +415,27 @@
         </table>
 
         <!-- ============ TOTAL ============ -->
+        @if((float) $invoice->discount > 0 || (float) $invoice->tax_rate > 0)
+            <table class="summary-table">
+                <tr>
+                    <td class="s-label">Subtotal</td>
+                    <td class="s-value">{{ $currencySymbol }} {{ number_format($invoice->subtotal, 2) }}</td>
+                </tr>
+                @if((float) $invoice->discount > 0)
+                    <tr>
+                        <td class="s-label">Discount</td>
+                        <td class="s-value">- {{ $currencySymbol }} {{ number_format($invoice->discount, 2) }}</td>
+                    </tr>
+                @endif
+                @if((float) $invoice->tax_rate > 0)
+                    <tr>
+                        <td class="s-label">Tax ({{ rtrim(rtrim(number_format($invoice->tax_rate, 2), '0'), '.') }}%)</td>
+                        <td class="s-value">{{ $currencySymbol }} {{ number_format($invoice->tax_amount, 2) }}</td>
+                    </tr>
+                @endif
+            </table>
+        @endif
+
         <table class="totals-table">
             <tr>
                 <td>

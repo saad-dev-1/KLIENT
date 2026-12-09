@@ -9,10 +9,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('invoices', function (Blueprint $table) {
-            // Purana global unique drop karein
+            // Invoice numbers only need to be unique per user
             $table->dropUnique('invoices_number_unique');
-            
-            // Naya composite unique add karein (user_id + number)
+
             $table->unique(['user_id', 'number'], 'invoices_user_number_unique');
         });
     }

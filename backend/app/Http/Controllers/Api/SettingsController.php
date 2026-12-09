@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class SettingsController extends Controller
@@ -12,14 +13,15 @@ class SettingsController extends Controller
     public function updateProfile(Request $request)
     {
         $user = $request->user();
+        $this->guardDemo($user);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255|unique:users,email,' . $user->id,
-            'currency' => 'nullable|string|size:3|in:USD,PKR,EUR,GBP,AED,INR',
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'currency' => 'nullable|string|in:'.AuthController::CURRENCIES,
         ]);
 
-        $user->update($validated);
+        $user->update(array_filter($validated, fn ($v) => $v !== null));
 
         return response()->json([
             'message' => 'Profile updated successfully.',
@@ -30,27 +32,26 @@ class SettingsController extends Controller
     public function updatePassword(Request $request)
     {
         $user = $request->user();
+        $this->guardDemo($user);
 
         $validated = $request->validate([
-            'current_password' => 'required',
+            'current_password' => 'required|string',
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
         if (! Hash::check($validated['current_password'], $user->password)) {
             return response()->json([
-                'errors' => [
-                    'current_password' => ['Current password is incorrect.'],
-                ],
+                'message' => 'Current password is incorrect.',
+                'errors' => ['current_password' => ['Current password is incorrect.']],
             ], 422);
         }
 
-        $user->update([
-            'password' => Hash::make($validated['password']),
-        ]);
+        $user->update(['password' => $validated['password']]);
 
-        return response()->json([
-            'message' => 'Password updated successfully.',
-        ]);
+        // Sign out every other device.
+        $user->tokens()->where('id', '!=', $user->currentAccessToken()->id)->delete();
+
+        return response()->json(['message' => 'Password updated successfully.']);
     }
 
     public function updateCurrency(Request $request)
@@ -58,16 +59,24 @@ class SettingsController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'currency' => 'required|string|size:3|in:USD,PKR,EUR,GBP,AED,INR',
+            'currency' => 'required|string|in:'.AuthController::CURRENCIES,
         ]);
 
-        $user->update([
-            'currency' => $validated['currency'],
-        ]);
+        $user->update(['currency' => $validated['currency']]);
 
         return response()->json([
             'message' => 'Currency updated successfully.',
             'user' => $user->fresh(),
         ]);
+    }
+
+    /** The demo account is shared, so its login details stay fixed. */
+    private function guardDemo($user): void
+    {
+        if (config('app.demo_enabled') && $user->email === config('app.demo_email')) {
+            abort(response()->json([
+                'message' => 'The demo account\'s profile and password cannot be changed.',
+            ], 403));
+        }
     }
 }

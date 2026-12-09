@@ -1,13 +1,13 @@
 <?php
 
+use App\Http\Middleware\ForceJsonResponse;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
-use App\Http\Middleware\ForceJsonResponse;
 
-return Application::configure(basePath: dirname(__DIR__))
+$app = Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
@@ -28,3 +28,16 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
     })->create();
+
+// On Vercel only /tmp is writable, so keep compiled views, PDF fonts and uploads there.
+if (getenv('VERCEL')) {
+    $storage = '/tmp/storage';
+    foreach (['app/private', 'app/public', 'framework/cache/data', 'framework/views', 'logs', 'fonts'] as $dir) {
+        if (! is_dir("$storage/$dir")) {
+            mkdir("$storage/$dir", 0755, true);
+        }
+    }
+    $app->useStoragePath($storage);
+}
+
+return $app;

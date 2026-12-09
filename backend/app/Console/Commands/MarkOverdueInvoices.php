@@ -2,40 +2,29 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Activity;
 use App\Models\Invoice;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 class MarkOverdueInvoices extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'invoices:mark-overdue';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Mark sent invoices as overdue if their due date has passed';
+    protected $description = 'Mark sent invoices as overdue once their due date has passed';
 
-    /**
-     * Execute the console command.
-     */
     public function handle(): int
     {
-        $today = Carbon::today();
+        $invoices = Invoice::where('status', 'sent')
+            ->whereDate('due_date', '<', today())
+            ->get();
 
-        $count = Invoice::where('status', 'sent')
-            ->whereNotNull('due_date')
-            ->whereDate('due_date', '<', $today)
-            ->update(['status' => 'overdue']);
+        foreach ($invoices as $invoice) {
+            $invoice->update(['status' => 'overdue']);
+            Activity::log($invoice->user_id, 'invoice', 'overdue', "Invoice {$invoice->number} is now overdue");
+        }
 
-        $this->info("Marked {$count} invoice(s) as overdue.");
+        $this->info("Marked {$invoices->count()} invoice(s) as overdue.");
 
-        return Command::SUCCESS;
+        return self::SUCCESS;
     }
 }

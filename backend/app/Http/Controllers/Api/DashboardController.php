@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Activity;
+use App\Models\Task;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -11,41 +14,91 @@ class DashboardController extends Controller
     {
         $user = $request->user();
 
-        $activeProjectsCount = $user->projects()
-            ->where('status', 'active')
-            ->count();
+        $invoices = $user->invoices()
+            ->with('client:id,name')
+            ->get(['id', 'client_id', 'number', 'status', 'total', 'due_date', 'paid_at', 'created_at']);
 
-        $clientsCount = $user->clients()->count();
+        $paid = $invoices->where('status', 'paid');
+        $outstanding = $invoices->whereIn('status', ['sent', 'overdue']);
+        $overdue = $invoices->where('status', 'overdue');
 
-        // Pending tasks = tasks jinka status 'done' nahi hai, user ke projects mein
-        $pendingTasksCount = \App\Models\Task::whereHas('project', function ($query) use ($user) {
-            $query->where('user_id', $user->id);
-        })->where('status', '!=', 'done')->count();
+        // Revenue per month for the last six months, by payment date.
+        $chart = collect(range(5, 0))->map(function (int $monthsAgo) use ($paid) {
+            $month = Carbon::now()->startOfMonth()->subMonths($monthsAgo);
+
+            return [
+                'month' => $month->format('M'),
+                'value' => round((float) $paid
+                    ->filter(fn ($i) => $i->paid_at && $i->paid_at->isSameMonth($month))
+                    ->sum('total'), 2),
+            ];
+        })->values();
+
+        $thisMonth = $chart->last()['value'];
+        $lastMonth = $chart[$chart->count() - 2]['value'];
+        $change = $lastMonth > 0 ? round(($thisMonth - $lastMonth) / $lastMonth * 100) : null;
+
+        $taskQuery = Task::whereHas('project', fn ($q) => $q->where('user_id', $user->id));
+
+        $upcomingTasks = (clone $taskQuery)
+            ->with('project:id,name')
+            ->where('status', '!=', 'done')
+            ->whereNotNull('due_date')
+            ->orderBy('due_date')
+            ->take(5)
+            ->get(['id', 'project_id', 'title', 'status', 'due_date']);
 
         $recentProjects = $user->projects()
             ->with('client:id,name')
-            ->latest()
+            ->latest()->latest('id')
             ->take(4)
-            ->get()
-            ->map(function ($project) {
-                return [
-                    'id' => $project->id,
-                    'name' => $project->name,
-                    'status' => $project->status,
-                    'progress' => $project->progress,
-                    'deadline' => $project->deadline,
-                    'client' => $project->client,
-                ];
-            });
+            ->get(['id', 'client_id', 'name', 'status', 'progress', 'deadline']);
+
+        $recentInvoices = $invoices->sortByDesc('id')->take(5)->values()
+            ->map(fn ($i) => [
+                'id' => $i->id,
+                'number' => $i->number,
+                'status' => $i->status,
+                'total' => (float) $i->total,
+                'due_date' => $i->due_date,
+                'client' => $i->client,
+            ]);
 
         return response()->json([
             'stats' => [
-                'active_projects' => $activeProjectsCount,
-                'clients' => $clientsCount,
-                'pending_tasks' => $pendingTasksCount,
-                'revenue' => 0, // Invoices banne ke baad update karenge
+                'revenue' => round((float) $paid->sum('total'), 2),
+                'revenue_this_month' => $thisMonth,
+                'revenue_change' => $change,
+                'revenue_chart' => $chart,
+                'outstanding' => round((float) $outstanding->sum('total'), 2),
+                'outstanding_count' => $outstanding->count(),
+                'overdue' => round((float) $overdue->sum('total'), 2),
+                'overdue_count' => $overdue->count(),
+                'active_projects' => $user->projects()->where('status', 'active')->count(),
+                'clients' => $user->clients()->count(),
+                'pending_tasks' => (clone $taskQuery)->where('status', '!=', 'done')->count(),
             ],
             'recent_projects' => $recentProjects,
+            'recent_invoices' => $recentInvoices,
+            'upcoming_tasks' => $upcomingTasks,
+            'recent_activities' => Activity::where('user_id', $user->id)
+                ->latest()->latest('id')
+                ->take(6)
+                ->get()
+                ->map(fn ($a) => [
+                    'id' => $a->id,
+                    'type' => $a->type,
+                    'action' => $a->action,
+                    'description' => $a->description,
+                    'time_ago' => $a->created_at->diffForHumans(),
+                ]),
+            // Getting-started checklist for new accounts
+            'onboarding' => [
+                'client' => $user->clients()->exists(),
+                'project' => $user->projects()->exists(),
+                'invoice' => $invoices->isNotEmpty(),
+                'shared' => $user->projects()->where('is_public', true)->exists(),
+            ],
         ]);
     }
 }

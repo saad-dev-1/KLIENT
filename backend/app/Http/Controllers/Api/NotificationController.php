@@ -10,38 +10,30 @@ class NotificationController extends Controller
 {
     public function index(Request $request)
     {
-        $user = $request->user();
-        
-        // Get latest 10 notifications
-        $notifications = Activity::where('user_id', $user->id)
-            ->latest()
-            ->take(10)
-            ->get()
-            ->map(function ($activity) {
-                return [
-                    'id' => $activity->id,
-                    'description' => $activity->description,
-                    'type' => $activity->type,
-                    'action' => $activity->action,
-                    'time_ago' => $activity->created_at->diffForHumans(),
-                    'is_unread' => is_null($activity->read_at),
-                ];
-            });
+        $userId = $request->user()->id;
 
-        $unreadCount = Activity::where('user_id', $user->id)->whereNull('read_at')->count();
+        $notifications = Activity::where('user_id', $userId)
+            ->latest()->latest('id')
+            ->take(15)
+            ->get()
+            ->map(fn ($activity) => [
+                'id' => $activity->id,
+                'description' => $activity->description,
+                'type' => $activity->type,
+                'action' => $activity->action,
+                'time_ago' => $activity->created_at->diffForHumans(),
+                'is_unread' => is_null($activity->read_at),
+            ]);
 
         return response()->json([
             'notifications' => $notifications,
-            'unread_count' => $unreadCount,
+            'unread_count' => Activity::where('user_id', $userId)->whereNull('read_at')->count(),
         ]);
     }
 
     public function markAsRead(Request $request)
     {
-        $user = $request->user();
-        
-        // Mark all unread as read
-        Activity::where('user_id', $user->id)
+        Activity::where('user_id', $request->user()->id)
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
 

@@ -11,78 +11,60 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class PasswordResetController extends Controller
 {
+    private const EXPIRES_MINUTES = 60;
+
     public function sendResetLink(Request $request)
     {
-        $request->validate([
-            'email' => 'required|email',
+        $request->validate(['email' => 'required|email']);
+
+        $email = strtolower($request->email);
+        $user = User::where('email', $email)->first();
+
+        // Same answer whether or not the account exists, so the form
+        // cannot be used to find out who has an account.
+        $response = response()->json([
+            'message' => 'If an account exists with this email, a reset link has been sent.',
         ]);
 
-        $user = User::where('email', $request->email)->first();
-
         if (! $user) {
-            Log::info('Password reset requested for non-existent email', [
-                'email' => $request->email,
-            ]);
-
-            return response()->json([
-                'message' => 'If an account exists with this email, a reset link has been sent.',
-            ]);
+            return $response;
         }
-
-        // Delete any existing reset tokens for this email
-        DB::table('password_reset_tokens')
-            ->where('email', $request->email)
-            ->delete();
 
         $token = Str::random(64);
 
-        DB::table('password_reset_tokens')->insert([
-            'email' => $request->email,
-            'token' => Hash::make($token),
-            'created_at' => now(),
-        ]);
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $email],
+            ['token' => Hash::make($token), 'created_at' => now()]
+        );
 
-        $frontendUrl = config('app.frontend_url', 'http://localhost:5173');
-        $resetUrl = $frontendUrl
-            . '/reset-password?token=' . $token
-            . '&email=' . urlencode($request->email);
+        $resetUrl = rtrim(config('app.frontend_url'), '/')
+            .'/reset-password?token='.$token
+            .'&email='.urlencode($email);
 
         try {
             Mail::raw(
-                "Hello {$user->name},\n\n" .
-                "You requested a password reset for your Klient account.\n\n" .
-                "Click the link below to reset your password:\n\n" .
-                "{$resetUrl}\n\n" .
-                "This link will expire in 60 minutes.\n\n" .
-                "If you did not request this, please ignore this email.\n\n" .
-                "- Klient Team",
-                function ($message) use ($user) {
-                    $message->to($user->email)
-                        ->subject('Reset Your Klient Password');
-                }
+                "Hello {$user->name},\n\n".
+                "You asked to reset your Klient password. Open this link to choose a new one:\n\n".
+                "{$resetUrl}\n\n".
+                'The link expires in '.self::EXPIRES_MINUTES." minutes.\n\n".
+                "If you did not ask for this, you can ignore this email.\n\n".
+                '- Klient',
+                fn ($message) => $message->to($user->email)->subject('Reset your Klient password')
             );
-
-            Log::info('Password reset email sent', [
-                'email' => $request->email,
-                'reset_url' => $resetUrl,
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Password reset email failed', [
-                'email' => $request->email,
-                'error' => $e->getMessage(),
-            ]);
+        } catch (\Throwable $e) {
+            // Never log the reset link: it works as a password.
+            Log::error('Password reset email failed', ['user_id' => $user->id, 'error' => $e->getMessage()]);
 
             return response()->json([
-                'message' => 'Failed to send email. Please try again later.',
-            ], 500);
+                'message' => 'We could not send the email. Please try again later.',
+            ], 502);
         }
 
-        return response()->json([
-            'message' => 'If an account exists with this email, a reset link has been sent.',
-        ]);
+        return $response;
     }
 
     public function resetPassword(Request $request)
@@ -90,52 +72,30 @@ class PasswordResetController extends Controller
         $validated = $request->validate([
             'email' => 'required|email',
             'token' => 'required|string',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'string', 'confirmed', Password::min(8)],
         ]);
 
-        $record = DB::table('password_reset_tokens')
-            ->where('email', $validated['email'])
-            ->first();
+        $email = strtolower($validated['email']);
+        $record = DB::table('password_reset_tokens')->where('email', $email)->first();
 
-        if (! $record) {
-            return response()->json([
-                'errors' => ['email' => ['Invalid or expired reset link.']],
-            ], 422);
-        }
+        $invalid = ! $record
+            || ! Hash::check($validated['token'], $record->token)
+            || Carbon::parse($record->created_at)->addMinutes(self::EXPIRES_MINUTES)->isPast();
 
-        if (! Hash::check($validated['token'], $record->token)) {
-            return response()->json([
-                'errors' => ['token' => ['Invalid or expired reset link.']],
-            ], 422);
-        }
-
-        if (Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
-            DB::table('password_reset_tokens')
-                ->where('email', $validated['email'])
-                ->delete();
-
-            return response()->json([
-                'errors' => ['token' => ['Reset link has expired. Please request a new one.']],
-            ], 422);
-        }
-
-        $user = User::where('email', $validated['email'])->first();
+        $user = $invalid ? null : User::where('email', $email)->first();
 
         if (! $user) {
             return response()->json([
-                'errors' => ['email' => ['User not found.']],
+                'message' => 'This reset link is invalid or has expired. Please request a new one.',
+                'errors' => ['token' => ['This reset link is invalid or has expired. Please request a new one.']],
             ], 422);
         }
 
-        $user->update([
-            'password' => Hash::make($validated['password']),
-        ]);
+        $user->update(['password' => $validated['password']]);
 
-        DB::table('password_reset_tokens')
-            ->where('email', $validated['email'])
-            ->delete();
+        DB::table('password_reset_tokens')->where('email', $email)->delete();
 
-        // Invalidate all existing Sanctum tokens
+        // Sign out everywhere.
         $user->tokens()->delete();
 
         return response()->json([

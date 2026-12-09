@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AttachmentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\CronController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\NotificationController;
@@ -15,71 +16,74 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| Public Routes (No Auth Required)
+| Public routes
 |--------------------------------------------------------------------------
+| Rate limits (requests per minute) slow down password guessing and spam.
 */
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink']);
-Route::post('/reset-password', [PasswordResetController::class, 'resetPassword']);
+Route::middleware('throttle:10,1')->group(function () {
+    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/demo', [AuthController::class, 'demo']);
+    Route::post('/reset-password', [PasswordResetController::class, 'resetPassword']);
+});
 
-// Public project share routes
-Route::get('/public/projects/{token}', [PublicController::class, 'showProject']);
-Route::post('/public/projects/{token}/feedback', [PublicController::class, 'submitFeedback']);
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])
+    ->middleware('throttle:3,1');
 
-// Public-ish file download (controller checks owner OR public project)
+// Client-facing share page
+// Daily jobs for hosts without a scheduler process (Vercel Cron).
+Route::get('/cron/daily', [CronController::class, 'daily'])->middleware('throttle:10,1');
+
+Route::get('/public/projects/{token}', [PublicController::class, 'showProject'])
+    ->middleware('throttle:60,1');
+Route::post('/public/projects/{token}/feedback', [PublicController::class, 'submitFeedback'])
+    ->middleware('throttle:5,1');
+
+// Owner (Bearer token) or anyone, if the project is shared publicly
 Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])
+    ->middleware('throttle:60,1')
     ->name('attachments.download');
 
 /*
 |--------------------------------------------------------------------------
-| Authenticated Routes (Sanctum)
+| Authenticated routes
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth:sanctum')->group(function () {
-    // Auth
+Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
-    // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index']);
 
-    // Notifications
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::post('/notifications/mark-read', [NotificationController::class, 'markAsRead']);
 
-    // Settings
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile']);
     Route::put('/settings/password', [SettingsController::class, 'updatePassword']);
     Route::put('/settings/currency', [SettingsController::class, 'updateCurrency']);
 
-    // Tasks (all)
-    Route::get('/tasks', [TaskController::class, 'indexAll']);
-
-    // Clients
     Route::apiResource('clients', ClientController::class);
 
-    // Projects
     Route::apiResource('projects', ProjectController::class);
     Route::post('projects/{project}/share', [ProjectController::class, 'share']);
     Route::delete('projects/{project}/unshare', [ProjectController::class, 'unshare']);
     Route::delete('projects/{project}/feedback', [ProjectController::class, 'clearFeedback']);
 
-    // Attachments
     Route::get('projects/{project}/attachments', [AttachmentController::class, 'index']);
     Route::post('projects/{project}/attachments', [AttachmentController::class, 'upload']);
     Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy']);
 
-    // Project Tasks
+    Route::get('/tasks', [TaskController::class, 'indexAll']);
+    Route::put('/tasks/reorder', [TaskController::class, 'reorder']);
     Route::get('projects/{project}/tasks', [TaskController::class, 'index']);
     Route::post('projects/{project}/tasks', [TaskController::class, 'store']);
     Route::put('tasks/{task}', [TaskController::class, 'update']);
     Route::delete('tasks/{task}', [TaskController::class, 'destroy']);
 
-    // Invoices
     Route::apiResource('invoices', InvoiceController::class);
     Route::post('invoices/{invoice}/mark-paid', [InvoiceController::class, 'markPaid']);
+    Route::post('invoices/{invoice}/send', [InvoiceController::class, 'send'])->middleware('throttle:10,1');
     Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf']);
 });
