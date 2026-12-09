@@ -1,0 +1,108 @@
+<div align="center">
+
+<img src="frontend/public/logo.svg" alt="Klient logo" width="64" height="64" />
+
+# Klient
+
+**The client portal for freelancers.** Clients, projects, tasks and invoices in one place, plus a link your client can open to follow the work. No account needed.
+
+[![Frontend](https://github.com/saad-dev-1/Klient/actions/workflows/frontend.yml/badge.svg)](https://github.com/saad-dev-1/Klient/actions/workflows/frontend.yml)
+[![Backend](https://github.com/saad-dev-1/Klient/actions/workflows/backend.yml/badge.svg)](https://github.com/saad-dev-1/Klient/actions/workflows/backend.yml)
+![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-12-ff2d20?logo=laravel&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-blue)
+
+</div>
+
+![Klient dashboard](docs/screenshots/dashboard.png)
+
+## Why I built it
+
+Freelancers keep client work in a mix of spreadsheets, chat threads and invoice tools, and clients keep asking "how far along is it?". Klient puts the work in one place and gives each project a public link. The client sees live progress and files, then approves the work or asks for changes, all without signing up.
+
+## Features
+
+**For the freelancer**
+- **Dashboard**: six months of revenue, outstanding and overdue totals, upcoming tasks, an activity feed and an onboarding checklist
+- **Clients**: billed, paid and outstanding totals per client, notes, and CSV export
+- **Projects**: progress updates itself as tasks are completed; deadlines and status
+- **Tasks**: a list view or a drag-and-drop Kanban board, with keyboard moves
+- **Invoices**: line items, discount and tax, PDF download, email to the client with the PDF attached, and automatic overdue status. Paid invoices are locked.
+- **Command palette** (`Ctrl/⌘ + K`) to jump to any client, project or invoice
+- Six currencies, dark mode, and a layout that works down to phone width
+
+**For the client**
+- A public project page with progress, tasks and files
+- **Approve** the project or **request changes**; the freelancer gets a notification
+
+**Under the hood**
+- Ownership checks through Laravel policies on every resource
+- Rate limits on login, password reset, public pages and email sending
+- Login tokens that expire, and file downloads only for the owner or through a valid share link
+- A one-click demo workspace that resets every night
+- 26 feature tests, Pint code style, ESLint, and GitHub Actions for both apps
+
+| Kanban board | Invoice |
+| --- | --- |
+| ![Kanban board](docs/screenshots/tasks-board.png) | ![Invoice detail](docs/screenshots/invoice-detail.png) |
+
+| Client's shared view | Dark mode | Mobile |
+| --- | --- | --- |
+| ![Public share page](docs/screenshots/public-share.png) | ![Dark mode](docs/screenshots/dashboard-dark.png) | ![Mobile](docs/screenshots/mobile-dashboard.png) |
+
+## Tech stack
+
+| | |
+| --- | --- |
+| **Frontend** | React 19, React Router 7, Vite, Tailwind CSS, Axios, lucide-react |
+| **Backend** | Laravel 12, Sanctum token auth, DomPDF, MySQL or PostgreSQL |
+| **Testing** | PHPUnit feature tests on in-memory SQLite, Laravel Pint, ESLint |
+| **Hosting** | Vercel for both apps (the API runs on the `vercel-php` runtime), Neon Postgres, Vercel Cron |
+
+## Repository layout
+
+```
+Klient/
+├── frontend/   React app (Vite)              → see frontend/README.md
+├── backend/    Laravel REST API              → see backend/README.md
+├── docs/       Screenshots
+└── .github/    CI for both apps
+```
+
+The two apps are separate projects that talk over a REST API under `/api`, authenticated with Sanctum bearer tokens.
+
+## Run it locally
+
+You need PHP 8.2+, Composer, Node 20+, and MySQL (or use SQLite).
+
+```bash
+git clone https://github.com/saad-dev-1/Klient.git
+cd Klient
+
+# 1. API on http://127.0.0.1:8000
+cd backend
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed      # --seed creates the demo workspace
+php artisan serve
+
+# 2. Web app on http://localhost:5173 (in a second terminal)
+cd frontend
+npm install
+echo "VITE_API_URL=http://127.0.0.1:8000/api" > .env
+npm run dev
+```
+
+Set `DEMO_ENABLED=true` in `backend/.env` to show the "Try the demo" button. It signs in as `demo@klient.app`.
+
+## Tests
+
+```bash
+cd backend && php artisan test        # 26 feature tests
+cd frontend && npm run lint && npm run build
+```
+
+## License
+
+[MIT](LICENSE) © 2026 Saad Ahmad · [github.com/saad-dev-1](https://github.com/saad-dev-1)
