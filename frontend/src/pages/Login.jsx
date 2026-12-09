@@ -1,16 +1,27 @@
-﻿import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
 import toast from 'react-hot-toast';
-import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff, Sun, Moon, Sparkles, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff, Sun, Moon, Sparkles, ShieldCheck, CheckCircle2, PlayCircle } from 'lucide-react';
+import { getErrorMessage } from '../utils/errors';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const [demoLoading, setDemoLoading] = useState(false);
+  const { user, login, loginDemo } = useAuth();
+  const location = useLocation();
+  // Send people back to the page they were trying to open.
+  const redirectTo = location.state?.from || '/dashboard';
+
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has('expired')) {
+      toast('Your session expired. Please sign in again.', { id: 'expired' });
+    }
+  }, [location.search]);
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
   const navigate = useNavigate();
@@ -21,17 +32,28 @@ export default function Login() {
     try {
       await login({ email, password });
       toast.success('Welcome back!');
-      navigate('/dashboard');
+      navigate(redirectTo, { replace: true });
     } catch (err) {
-      const message =
-        err.response?.data?.message ||
-        err.response?.data?.errors?.email?.[0] ||
-        'Login failed. Please try again.';
-      toast.error(message);
+      toast.error(getErrorMessage(err, 'Login failed. Please try again.'));
     } finally {
       setLoading(false);
     }
   };
+
+  const handleDemo = async () => {
+    setDemoLoading(true);
+    try {
+      await loginDemo();
+      toast.success('Welcome to the Klient demo!');
+      navigate('/dashboard', { replace: true });
+    } catch (err) {
+      toast.error(err.response?.status === 404 ? 'The demo is not available right now.' : getErrorMessage(err, 'Could not open the demo'));
+    } finally {
+      setDemoLoading(false);
+    }
+  };
+
+  if (user) return <Navigate to={redirectTo} replace />;
 
   return (
     <div className={`min-h-screen flex ${isDark ? 'bg-[#09090B] text-white' : 'bg-[#FAFAFA] text-slate-900'}`}>
@@ -85,8 +107,8 @@ export default function Login() {
         <div className="relative z-10 flex items-center gap-4 text-xs font-medium text-slate-500">
           <span>© 2026 Klient</span>
           <span className="w-1 h-1 rounded-full bg-slate-700" />
-          <a href="#" className="hover:text-white transition-colors">Privacy</a>
-          <a href="#" className="hover:text-white transition-colors">Terms</a>
+          <a href="/" className="hover:text-white transition-colors">Home</a>
+          <a href="https://github.com/saad-dev-1/Klient" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">GitHub</a>
         </div>
       </div>
 
@@ -181,6 +203,26 @@ export default function Login() {
                 {!loading && <ArrowRight size={16} />}
               </button>
             </form>
+
+            <div className="flex items-center gap-3 my-6">
+              <span className={`h-px flex-1 ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-400">or</span>
+              <span className={`h-px flex-1 ${isDark ? 'bg-white/10' : 'bg-slate-200'}`} />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleDemo}
+              disabled={demoLoading || loading}
+              className={`w-full flex justify-center items-center gap-2 py-3.5 rounded-xl text-sm font-bold border transition-all disabled:opacity-60 ${
+                isDark
+                  ? 'border-violet-500/30 bg-violet-500/10 text-violet-300 hover:bg-violet-500/20'
+                  : 'border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100'
+              }`}
+            >
+              {demoLoading ? <Loader2 size={18} className="animate-spin" /> : <PlayCircle size={18} />}
+              {demoLoading ? 'Opening demo...' : 'Try the demo — no sign-up'}
+            </button>
 
             <p className={`text-sm text-center mt-8 font-medium ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
               Don't have an account?{' '}

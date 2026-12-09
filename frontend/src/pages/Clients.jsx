@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Plus,
   Search,
@@ -9,13 +9,18 @@ import {
   Loader2,
   Mail,
   Building2,
+  FileSpreadsheet,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import { clientsApi } from '../api/clients';
+import { getErrorMessage } from '../utils/errors';
+import { exportCsv } from '../utils/csv';
+import { useCurrency } from '../utils/currency';
+import { inputClass, labelClass, primaryButton, secondaryButton } from '../components/ui/styles';
 
-const emptyForm = { name: '', email: '', company: '', phone: '' };
+const emptyForm = { name: '', email: '', company: '', phone: '', notes: '' };
 
 export default function Clients() {
   const [clients, setClients] = useState([]);
@@ -27,24 +32,43 @@ export default function Clients() {
   const [form, setForm] = useState(emptyForm);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  useEffect(() => {
-    fetchClients();
-  }, []);
-
-  const fetchClients = async () => {
+  const fetchClients = useCallback(async () => {
     try {
       setLoading(true);
       const data = await clientsApi.list();
       setClients(Array.isArray(data) ? data : []);
     } catch (err) {
-      console.error('Fetch clients error:', err.response?.data);
-      toast.error('Failed to load clients');
-      setClients([]);
+      toast.error(getErrorMessage(err, 'Failed to load clients'));
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchClients();
+  }, [fetchClients]);
+
+  // /clients?new=1 (from the dashboard checklist) opens the create form.
+  useEffect(() => {
+    if (!searchParams.has('new')) return;
+    setEditingClient(null);
+    setForm(emptyForm);
+    setIsModalOpen(true);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
+
+  const handleExport = () =>
+    exportCsv('clients.csv', filteredClients, [
+      { label: 'Name', value: (c) => c.name },
+      { label: 'Company', value: (c) => c.company },
+      { label: 'Email', value: (c) => c.email },
+      { label: 'Phone', value: (c) => c.phone },
+      { label: 'Projects', value: (c) => c.projects_count ?? '' },
+      { label: 'Paid to date', value: (c) => c.paid_total ?? 0 },
+      { label: 'Notes', value: (c) => c.notes },
+    ]);
 
   const clientsArray = Array.isArray(clients) ? clients : [];
   const filteredClients = clientsArray.filter(
@@ -67,6 +91,7 @@ export default function Clients() {
       email: client.email || '',
       company: client.company || '',
       phone: client.phone || '',
+      notes: client.notes || '',
     });
     setIsModalOpen(true);
   };
@@ -89,7 +114,7 @@ export default function Clients() {
       setEditingClient(null);
     } catch (err) {
       const errors = err.response?.data?.errors;
-      const message = errors ? Object.values(errors)[0][0] : err.response?.data?.message || 'Something went wrong';
+      const message = errors ? Object.values(errors)[0][0] : getErrorMessage(err, 'Failed to save client');
       toast.error(message);
     } finally {
       setSubmitting(false);
@@ -123,13 +148,14 @@ export default function Clients() {
             Manage your client relationships.
           </p>
         </div>
-        <button
-          onClick={openCreateModal}
-          className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-all shadow-md hover:-translate-y-0.5 dark:bg-white dark:text-black dark:hover:bg-slate-200"
-        >
-          <Plus size={18} className="mr-2" strokeWidth={2.5} />
-          New Client
-        </button>
+        <div className="flex gap-2">
+          <button onClick={handleExport} className={secondaryButton} disabled={!filteredClients.length}>
+            <FileSpreadsheet size={16} /> Export CSV
+          </button>
+          <button onClick={openCreateModal} className={primaryButton}>
+            <Plus size={18} strokeWidth={2.5} /> New Client
+          </button>
+        </div>
       </div>
 
       {/* Search */}
@@ -173,9 +199,10 @@ export default function Clients() {
         <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
           {/* Table Header */}
           <div className="hidden sm:grid grid-cols-12 gap-4 px-6 py-4 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <div className="col-span-5">Name</div>
-            <div className="col-span-4">Email</div>
+            <div className="col-span-4">Name</div>
+            <div className="col-span-3">Email</div>
             <div className="col-span-2">Company</div>
+            <div className="col-span-2 text-right">Paid to date</div>
             <div className="col-span-1 text-right">Actions</div>
           </div>
 
@@ -264,6 +291,16 @@ export default function Clients() {
               placeholder="+92 300 1234567"
             />
           </div>
+          <div>
+            <label htmlFor="client-notes" className={labelClass}>Notes</label>
+            <textarea
+              id="client-notes"
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              className={`${inputClass} min-h-[80px] resize-none`}
+              placeholder="Billing contact, preferences, how you met..."
+            />
+          </div>
           <div className="flex gap-3 pt-2">
             <button
               type="button"
@@ -292,6 +329,7 @@ export default function Clients() {
 }
 
 function ClientRow({ client, onEdit, onDelete }) {
+  const { format } = useCurrency();
   const initials = (client.name || '?')
     .split(' ')
     .map((n) => n[0])
@@ -302,7 +340,7 @@ function ClientRow({ client, onEdit, onDelete }) {
   return (
     <div className="group grid grid-cols-1 sm:grid-cols-12 gap-4 items-center p-4 sm:px-6 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
       {/* Avatar + Name */}
-      <div className="sm:col-span-5 flex items-center gap-3 min-w-0">
+      <div className="sm:col-span-4 flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shadow-md flex-shrink-0">
           {initials}
         </div>
@@ -320,7 +358,7 @@ function ClientRow({ client, onEdit, onDelete }) {
       </div>
 
       {/* Email */}
-      <div className="hidden sm:flex sm:col-span-4 items-center gap-2 min-w-0">
+      <div className="hidden sm:flex sm:col-span-3 items-center gap-2 min-w-0">
         {client.email ? (
           <>
             <Mail size={14} className="text-slate-400 flex-shrink-0" />
@@ -347,8 +385,15 @@ function ClientRow({ client, onEdit, onDelete }) {
         )}
       </div>
 
+      <div className="hidden sm:block sm:col-span-2 text-right">
+        <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">{format(client.paid_total || 0)}</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          {client.projects_count ?? 0} project{client.projects_count === 1 ? '' : 's'}
+        </p>
+      </div>
+
       {/* Actions */}
-      <div className="sm:col-span-1 flex items-center justify-end gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="sm:col-span-1 flex items-center justify-end gap-1 opacity-100 sm:opacity-40 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
         <button
           onClick={() => onEdit(client)}
           className="p-2 rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:text-violet-400 dark:hover:bg-violet-500/10 transition-colors"

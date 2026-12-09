@@ -57,10 +57,6 @@ export default function PublicProject() {
   const [feedbackComment, setFeedbackComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    fetchProject();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [token]);
 
   const fetchProject = async () => {
     try {
@@ -75,6 +71,11 @@ export default function PublicProject() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchProject();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
 
   const handleChooseApprove = () => { setFeedbackApproved(true); setShowForm(true); setFeedbackComment(''); };
   const handleChooseChanges = () => { setFeedbackApproved(false); setShowForm(true); setFeedbackComment(''); };
@@ -267,7 +268,7 @@ export default function PublicProject() {
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-white/5 max-h-[400px] overflow-y-auto">
+              <div className="divide-y divide-slate-100 dark:divide-white/5">
                 {tasksArray.map((task) => {
                   const Icon = statusIcon[task.status] || Circle;
                   return (
@@ -313,7 +314,7 @@ export default function PublicProject() {
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 dark:divide-white/5 max-h-[400px] overflow-y-auto">
+              <div className="divide-y divide-slate-100 dark:divide-white/5">
                 {filesArray.map((file) => {
                   const Icon = getFileIcon(file.mime_type);
                   return (

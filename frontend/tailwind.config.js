@@ -51,6 +51,17 @@ export default {
         'modal': '0 20px 40px -12px rgba(0,0,0,0.15)',
         'dropdown': '0 8px 24px -8px rgba(0,0,0,0.12)',
       },
+      keyframes: {
+        'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+        'scale-in': {
+          from: { opacity: '0', transform: 'scale(0.97) translateY(4px)' },
+          to: { opacity: '1', transform: 'scale(1) translateY(0)' },
+        },
+      },
+      animation: {
+        'fade-in': 'fade-in 150ms ease-out',
+        'scale-in': 'scale-in 180ms ease-out',
+      },
       transitionDuration: {
         '150': '150ms',
         '200': '200ms',

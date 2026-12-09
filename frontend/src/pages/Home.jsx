@@ -1,4 +1,7 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { useAuth } from '../context/useAuth';
 import {
   FolderKanban,
   Link2,
@@ -12,12 +15,28 @@ import {
   Sun,
   Moon,
   ChevronRight,
+  MessageSquare,
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
 export default function Home() {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
+  const { user, loginDemo } = useAuth();
+  const navigate = useNavigate();
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  const openDemo = async () => {
+    if (user) return navigate('/dashboard');
+    setDemoLoading(true);
+    try {
+      await loginDemo();
+      navigate('/dashboard');
+    } catch {
+      toast.error('The demo is not available right now. Please create a free account instead.');
+      setDemoLoading(false);
+    }
+  };
 
   return (
     <div className={`min-h-screen font-sans selection:bg-violet-500/30 overflow-x-hidden ${isDark ? 'bg-[#09090B] text-white' : 'bg-[#FAFAFA] text-slate-900'}`}>
@@ -65,13 +84,13 @@ export default function Home() {
         <div
           className="absolute inset-0 opacity-[0.03] mix-blend-overlay"
           style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
           }}
         />
       </div>
 
       {/* ============ NAV ============ */}
-      <nav className={`fixed top-0 inset-x-0 z-50 border-b transition-all duration-300 ${isDark ? 'bg-[#09090B]/70 border-white/10' : 'bg-white/70 border-slate-200'} backdrop-blur-xl h-16`}>
+      <nav className={`fixed top-0 inset-x-0 z-50 border-b transition-colors duration-300 ${isDark ? 'bg-[#09090B]/70 border-white/10' : 'bg-white/70 border-slate-200'} backdrop-blur-xl h-16`}>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-full flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5 group">
             <div className="relative">
@@ -161,18 +180,19 @@ export default function Home() {
                   </a>
                 </div>
 
-                <div className="flex items-center justify-center lg:justify-start gap-3 mt-4 lg:mt-8">
-                  <div className="flex -space-x-2">
-                    {[1, 2, 3, 4].map((i) => (
-                      <div key={i} className={`w-7 lg:w-8 h-7 lg:h-8 rounded-full border-2 border-white dark:border-[#09090B] flex items-center justify-center text-[9px] lg:text-[10px] font-bold shadow-sm bg-gradient-to-br ${isDark ? 'from-slate-700 to-slate-800 text-slate-300' : 'from-slate-100 to-slate-200 text-slate-600'}`}>
-                        {String.fromCharCode(64 + i)}
-                      </div>
-                    ))}
-                  </div>
-                  <p className={`text-[11px] lg:text-xs font-semibold ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>
-                    Trusted by 1,000+ freelancers
-                  </p>
-                </div>
+                <button
+                  type="button"
+                  onClick={openDemo}
+                  disabled={demoLoading}
+                  className={`inline-flex items-center gap-2 mt-4 lg:mt-8 text-xs lg:text-sm font-bold transition-colors disabled:opacity-60 ${isDark ? 'text-violet-300 hover:text-violet-200' : 'text-violet-700 hover:text-violet-900'}`}
+                >
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-violet-500" />
+                  </span>
+                  {demoLoading ? 'Opening the demo...' : 'Try the live demo — no sign-up needed'}
+                  <ArrowRight size={14} />
+                </button>
               </div>
             </div>
 
@@ -268,7 +288,7 @@ export default function Home() {
         <div className="flex w-max animate-[marquee_30s_linear_infinite] py-4 lg:py-5">
           {[...Array(2)].map((_, i) => (
             <div key={i} className={`flex items-center gap-8 lg:gap-12 px-4 lg:px-6 text-xs lg:text-sm font-bold ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-              {['No signup for clients', 'Setup in 60 seconds', 'Free forever plan', 'Cancel anytime', 'Bank-grade security', '24/7 Support'].map((item) => (
+              {['No sign-up for clients', 'Invoice PDFs', 'Email invoices to clients', 'Client approvals', 'Kanban tasks', 'Multi-currency', 'Dark mode'].map((item) => (
                 <div key={item} className="flex items-center gap-2 whitespace-nowrap">
                   <CheckCircle2 size={14} className="lg:w-4 lg:h-4 text-violet-500" />
                   <span>{item}</span>
@@ -366,7 +386,36 @@ export default function Home() {
                 <Shield size={20} className={`lg:w-6 lg:h-6 transition-colors ${isDark ? 'text-slate-400 group-hover:text-emerald-400' : 'text-slate-500 group-hover:text-emerald-600'}`} />
               </div>
               <h3 className="text-base lg:text-lg font-bold mb-2 lg:mb-3 tracking-tight">Secure by default</h3>
-              <p className={`text-sm leading-relaxed font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Your data is encrypted, private, and yours. Always.</p>
+              <p className={`text-sm leading-relaxed font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Hashed passwords, expiring sessions, private files and per-account data isolation.</p>
+            </div>
+
+            <div className={`md:col-span-2 rounded-3xl border p-6 lg:p-8 transition-all group relative overflow-hidden backdrop-blur-xl ${isDark ? 'bg-[#121214]/90 border-white/10 hover:border-white/20' : 'bg-white border-slate-200 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)]'}`}>
+              <div className="absolute bottom-0 left-1/3 w-64 h-64 bg-emerald-500/10 blur-[100px] rounded-full pointer-events-none" />
+              <div className="relative z-10 grid sm:grid-cols-2 gap-6 items-center">
+                <div>
+                  <div className={`w-12 lg:w-14 h-12 lg:h-14 rounded-2xl flex items-center justify-center mb-4 lg:mb-6 border shadow-sm ${isDark ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-emerald-50 border-emerald-100'}`}>
+                    <MessageSquare size={20} className={isDark ? 'text-emerald-400 lg:w-6 lg:h-6' : 'text-emerald-600 lg:w-6 lg:h-6'} />
+                  </div>
+                  <h3 className="text-xl lg:text-2xl font-bold mb-2 lg:mb-3 tracking-tight">Client approvals</h3>
+                  <p className={`leading-relaxed font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    Clients approve or request changes right from the shared link. You get notified instantly.
+                  </p>
+                </div>
+                <div className={`rounded-2xl border p-4 ${isDark ? 'border-emerald-500/20 bg-emerald-500/5' : 'border-emerald-200 bg-emerald-50/60'}`}>
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${isDark ? 'bg-emerald-500/15' : 'bg-emerald-100'}`}>
+                      <CheckCircle2 size={18} className={isDark ? 'text-emerald-400' : 'text-emerald-600'} />
+                    </div>
+                    <div>
+                      <div className={`text-sm font-bold ${isDark ? 'text-emerald-400' : 'text-emerald-700'}`}>Client approved this project</div>
+                      <div className={`text-[11px] font-medium ${isDark ? 'text-slate-500' : 'text-slate-500'}`}>Just now</div>
+                    </div>
+                  </div>
+                  <div className={`rounded-xl border px-3 py-2.5 text-xs font-medium ${isDark ? 'border-white/10 bg-black/40 text-slate-300' : 'border-emerald-100 bg-white text-slate-600'}`}>
+                    “Looks great — ship it! 🚀”
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -377,18 +426,17 @@ export default function Home() {
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-10 lg:mb-16 max-w-2xl mx-auto">
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-3 lg:mb-4">
-              Simple, honest pricing
+              Free while in beta
             </h2>
             <p className={`text-base lg:text-lg font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Start free. Upgrade when you need more.
+              Every feature is free while Klient is in beta. No credit card, no limits.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-center">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 items-center max-w-3xl mx-auto">
             {[
-              { name: 'Free', price: '$0', desc: 'For trying things out', features: ['3 projects', '2 clients', 'Basic dashboard'], cta: 'Start free', featured: false },
-              { name: 'Pro', price: '$12', desc: 'For active freelancers', features: ['Unlimited projects', 'Unlimited clients', 'Invoices + PDF', 'Public share links', 'Analytics'], cta: 'Start 14-day trial', featured: true },
-              { name: 'Agency', price: '$29', desc: 'For small teams', features: ['Everything in Pro', 'Team members', 'Priority support', 'Custom branding'], cta: 'Contact us', featured: false },
+              { name: 'Beta', price: '$0', desc: 'Everything, for every freelancer', features: ['Unlimited clients & projects', 'Invoices with tax, discounts & PDF', 'Email invoices to clients', 'Share links with client approval', 'Kanban tasks & file sharing'], cta: 'Create free account', to: '/register', featured: true },
+              { name: 'Live demo', price: 'Try it', desc: 'Explore a workspace full of sample data', features: ['No sign-up', '5 clients, 5 projects, 13 invoices', 'Resets every night'], cta: 'Open the demo', demo: true, featured: false },
             ].map((plan) => (
               <div key={plan.name} className={`relative rounded-[2rem] p-6 lg:p-8 backdrop-blur-md transition-all hover:-translate-y-1 hover:shadow-2xl ${
                 plan.featured 
@@ -397,7 +445,7 @@ export default function Home() {
               }`}>
                 {plan.featured && (
                   <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-gradient-to-r from-violet-600 to-blue-500 text-white text-[11px] font-black uppercase tracking-widest shadow-lg">
-                    Most Popular
+                    Free in beta
                   </div>
                 )}
                 
@@ -406,7 +454,7 @@ export default function Home() {
                 
                 <div className="flex items-baseline gap-1 mb-6 lg:mb-8">
                   <span className="text-4xl lg:text-5xl font-extrabold tracking-tight">{plan.price}</span>
-                  <span className={`text-xs lg:text-sm font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>/mo</span>
+                  {plan.price.startsWith('$') && <span className={`text-xs lg:text-sm font-bold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>/mo</span>}
                 </div>
 
                 <ul className="space-y-3 lg:space-y-4 mb-6 lg:mb-8">
@@ -418,16 +466,23 @@ export default function Home() {
                   ))}
                 </ul>
 
-                <Link 
-                  to="/register" 
-                  className={`w-full flex justify-center py-3.5 lg:py-4 rounded-xl text-xs lg:text-sm font-bold transition-all ${
-                    plan.featured 
-                      ? 'bg-violet-600 text-white hover:bg-violet-700 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2),0_4px_14px_rgba(139,92,246,0.4)]' 
-                      : (isDark ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-slate-100 text-slate-900 hover:bg-slate-200 shadow-sm')
-                  }`}
-                >
-                  {plan.cta}
-                </Link>
+                {plan.demo ? (
+                  <button
+                    type="button"
+                    onClick={openDemo}
+                    disabled={demoLoading}
+                    className={`w-full flex justify-center py-3.5 lg:py-4 rounded-xl text-xs lg:text-sm font-bold transition-all disabled:opacity-60 ${isDark ? 'bg-white/10 text-white hover:bg-white/20' : 'bg-slate-100 text-slate-900 hover:bg-slate-200 shadow-sm'}`}
+                  >
+                    {demoLoading ? 'Opening...' : plan.cta}
+                  </button>
+                ) : (
+                  <Link
+                    to={plan.to}
+                    className="w-full flex justify-center py-3.5 lg:py-4 rounded-xl text-xs lg:text-sm font-bold transition-all bg-violet-600 text-white hover:bg-violet-700 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2),0_4px_14px_rgba(139,92,246,0.4)]"
+                  >
+                    {plan.cta}
+                  </Link>
+                )}
               </div>
             ))}
           </div>
@@ -461,7 +516,6 @@ export default function Home() {
       {/* ============ FOOTER ============ */}
       <footer className={`relative z-10 border-t pt-12 lg:pt-20 pb-24 lg:pb-12 px-4 sm:px-6 overflow-hidden ${isDark ? 'border-white/10 bg-[#09090B]' : 'border-slate-200 bg-white'}`}>
         
-        {/* Watermark Centered on Desktop, Bottom on Mobile */}
         <div className="absolute bottom-4 sm:bottom-0 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 left-1/2 -translate-x-1/2 w-full text-center pointer-events-none select-none flex justify-center z-0">
           <span className={`text-[22vw] lg:text-[320px] leading-[0.8] font-black tracking-tighter ${isDark ? 'text-white/5' : 'text-slate-900/5'}`}>
             KLIENT
@@ -479,25 +533,30 @@ export default function Home() {
                 Where your clients live. Built for freelancers who value their time.
               </p>
               <p className={`text-[10px] lg:text-xs mt-3 lg:mt-4 font-semibold ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-                Made in Pakistan ????
+                Made in Pakistan
               </p>
             </div>
 
             {[
-              { title: 'Product', links: ['Features', 'Pricing', 'Changelog'] },
-              { title: 'Company', links: ['About', 'Blog', 'Contact'] },
-              { title: 'Legal', links: ['Privacy', 'Terms', 'Security'] },
+              { title: 'Product', links: [['Features', '#features'], ['How it works', '#howitworks'], ['Pricing', '#pricing']] },
+              { title: 'Account', links: [['Sign in', '/login'], ['Create account', '/register'], ['Forgot password', '/forgot-password']] },
+              { title: 'Source', links: [['Source code', 'https://github.com/saad-dev-1/Klient'], ['Backend API', 'https://github.com/saad-dev-1/Klient/tree/main/backend']] },
             ].map((col) => (
               <div key={col.title}>
                 <h4 className="text-xs lg:text-sm font-bold mb-3 lg:mb-4">{col.title}</h4>
                 <ul className="space-y-2.5 lg:space-y-3">
-                  {col.links.map((item) => (
-                    <li key={item}>
-                      <a href="#" className={`text-xs lg:text-sm font-medium transition-colors hover:text-violet-500 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                        {item}
-                      </a>
-                    </li>
-                  ))}
+                  {col.links.map(([label, href]) => {
+                    const className = `text-xs lg:text-sm font-medium transition-colors hover:text-violet-500 ${isDark ? 'text-slate-400' : 'text-slate-500'}`;
+                    return (
+                      <li key={label}>
+                        {href.startsWith('/') ? (
+                          <Link to={href} className={className}>{label}</Link>
+                        ) : (
+                          <a href={href} className={className} {...(href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})}>{label}</a>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ))}
@@ -505,12 +564,10 @@ export default function Home() {
 
           <div className={`pt-6 lg:pt-8 border-t flex flex-col md:flex-row items-center justify-between gap-4 ${isDark ? 'border-white/10' : 'border-slate-200'}`}>
             <p className={`text-[10px] lg:text-xs font-medium ${isDark ? 'text-slate-500' : 'text-slate-400'}`}>
-              � 2026 Klient. All rights reserved.
+              © 2026 Klient. All rights reserved.
             </p>
             <div className={`flex items-center gap-4 lg:gap-6 text-xs lg:text-sm font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              <a href="#" className="hover:text-violet-500 transition-colors">Twitter</a>
-              <a href="#" className="hover:text-violet-500 transition-colors">GitHub</a>
-              <a href="#" className="hover:text-violet-500 transition-colors">LinkedIn</a>
+              <a href="https://github.com/saad-dev-1" target="_blank" rel="noreferrer" className="hover:text-violet-500 transition-colors">GitHub</a>
             </div>
           </div>
         </div>

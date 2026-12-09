@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { useTheme } from '../../context/ThemeContext';
 import Sidebar from './Sidebar';
@@ -7,9 +7,14 @@ import Topbar from './Topbar';
 
 export default function AppLayout({ title }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
   const { theme } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isDark = theme === 'dark';
+
+  useEffect(() => {
+    document.title = `${title} · Klient`;
+  }, [title]);
 
   if (loading) {
     return (
@@ -24,7 +29,7 @@ export default function AppLayout({ title }) {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
 
   return (

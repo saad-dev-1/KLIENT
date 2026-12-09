@@ -1,61 +1,65 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
-import Home from './pages/Home';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
-import Dashboard from './pages/Dashboard';
-import Clients from './pages/Clients';
-import ClientDetail from './pages/ClientDetail';
-import Projects from './pages/Projects';
-import ProjectDetail from './pages/ProjectDetail';
-import Tasks from './pages/Tasks';
-import Invoices from './pages/Invoices';
-import InvoiceDetail from './pages/InvoiceDetail';
-import PublicProject from './pages/PublicProject';
-import Settings from './pages/Settings';
-import NotFound from './pages/NotFound';
+import { Loader2 } from 'lucide-react';
 import AppLayout from './components/layout/AppLayout';
+
+// Each page is its own chunk, so the landing page loads without the app.
+const Home = lazy(() => import('./pages/Home'));
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const PublicProject = lazy(() => import('./pages/PublicProject'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Clients = lazy(() => import('./pages/Clients'));
+const ClientDetail = lazy(() => import('./pages/ClientDetail'));
+const Projects = lazy(() => import('./pages/Projects'));
+const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
+const Tasks = lazy(() => import('./pages/Tasks'));
+const Invoices = lazy(() => import('./pages/Invoices'));
+const InvoiceDetail = lazy(() => import('./pages/InvoiceDetail'));
+const Settings = lazy(() => import('./pages/Settings'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+
+const appRoutes = [
+  { path: '/dashboard', title: 'Dashboard', element: <Dashboard /> },
+  { path: '/clients', title: 'Clients', element: <Clients /> },
+  { path: '/clients/:id', title: 'Client Details', element: <ClientDetail /> },
+  { path: '/projects', title: 'Projects', element: <Projects /> },
+  { path: '/projects/:id', title: 'Project Details', element: <ProjectDetail /> },
+  { path: '/tasks', title: 'Tasks', element: <Tasks /> },
+  { path: '/invoices', title: 'Invoices', element: <Invoices /> },
+  { path: '/invoices/:id', title: 'Invoice Details', element: <InvoiceDetail /> },
+  { path: '/settings', title: 'Settings', element: <Settings /> },
+];
+
+function PageLoader() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center" role="status" aria-label="Loading">
+      <Loader2 size={28} className="text-violet-500 animate-spin" />
+    </div>
+  );
+}
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
-      <Route path="/p/:token" element={<PublicProject />} />
+    <Suspense fallback={<PageLoader />}>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/p/:token" element={<PublicProject />} />
 
-      <Route element={<AppLayout title="Dashboard" />}>
-        <Route path="/dashboard" element={<Dashboard />} />
-      </Route>
-      <Route element={<AppLayout title="Clients" />}>
-        <Route path="/clients" element={<Clients />} />
-      </Route>
-      <Route element={<AppLayout title="Client Details" />}>
-        <Route path="/clients/:id" element={<ClientDetail />} />
-      </Route>
-      <Route element={<AppLayout title="Projects" />}>
-        <Route path="/projects" element={<Projects />} />
-      </Route>
-      <Route element={<AppLayout title="Project Details" />}>
-        <Route path="/projects/:id" element={<ProjectDetail />} />
-      </Route>
-      <Route element={<AppLayout title="Tasks" />}>
-        <Route path="/tasks" element={<Tasks />} />
-      </Route>
-      <Route element={<AppLayout title="Invoices" />}>
-        <Route path="/invoices" element={<Invoices />} />
-      </Route>
-      <Route element={<AppLayout title="Invoice Details" />}>
-        <Route path="/invoices/:id" element={<InvoiceDetail />} />
-      </Route>
-      <Route element={<AppLayout title="Settings" />}>
-        <Route path="/settings" element={<Settings />} />
-      </Route>
+        {appRoutes.map(({ path, title, element }) => (
+          <Route key={path} element={<AppLayout title={title} />}>
+            <Route path={path} element={<Suspense fallback={<PageLoader />}>{element}</Suspense>} />
+          </Route>
+        ))}
 
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   );
 }

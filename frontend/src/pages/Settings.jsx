@@ -3,15 +3,8 @@ import { User, Lock, Loader2, Save, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/useAuth';
 import { settingsApi } from '../api/settings';
-
-const CURRENCIES = [
-  { code: 'USD', symbol: '$', label: 'US Dollar' },
-  { code: 'PKR', symbol: 'Rs', label: 'Pakistani Rupee' },
-  { code: 'EUR', symbol: '€', label: 'Euro' },
-  { code: 'GBP', symbol: '£', label: 'British Pound' },
-  { code: 'AED', symbol: 'AED', label: 'UAE Dirham' },
-  { code: 'INR', symbol: '₹', label: 'Indian Rupee' },
-];
+import { getErrorMessage } from '../utils/errors';
+import { CURRENCIES } from '../utils/currency';
 
 export default function Settings() {
   const { user } = useAuth();
@@ -37,6 +30,7 @@ export default function Settings() {
 }
 
 function ProfileSection({ user }) {
+  const { updateUser } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [loading, setLoading] = useState(false);
@@ -45,15 +39,11 @@ function ProfileSection({ user }) {
     e.preventDefault();
     setLoading(true);
     try {
-      await settingsApi.updateProfile({ name, email });
+      const response = await settingsApi.updateProfile({ name, email });
+      updateUser(response?.user || { name, email });
       toast.success('Profile updated');
-
-      const savedUser = JSON.parse(localStorage.getItem('user') || '{}');
-      localStorage.setItem('user', JSON.stringify({ ...savedUser, name, email }));
-      window.location.reload();
     } catch (err) {
-      const errors = err.response?.data?.errors;
-      toast.error(errors ? Object.values(errors)[0][0] : 'Failed to update profile');
+      toast.error(getErrorMessage(err, 'Failed to update profile'));
     } finally {
       setLoading(false);
     }
@@ -113,6 +103,7 @@ function ProfileSection({ user }) {
 }
 
 function CurrencySection({ user }) {
+  const { updateUser } = useAuth();
   const [currency, setCurrency] = useState(user?.currency || 'USD');
   const [loading, setLoading] = useState(false);
 
@@ -121,15 +112,10 @@ function CurrencySection({ user }) {
     setLoading(true);
     try {
       const response = await settingsApi.updateCurrency(currency);
+      updateUser(response?.user || { currency });
       toast.success('Currency updated');
-
-      const savedUser = JSON.parse(localStorage.getItem('user') || '{}');
-      const updatedUser = response?.user ? response.user : { ...savedUser, currency };
-      localStorage.setItem('user', JSON.stringify(updatedUser));
-      window.location.reload();
     } catch (err) {
-      const errors = err.response?.data?.errors;
-      toast.error(errors ? Object.values(errors)[0][0] : 'Failed to update currency');
+      toast.error(getErrorMessage(err, 'Failed to update currency'));
     } finally {
       setLoading(false);
     }
@@ -161,7 +147,7 @@ function CurrencySection({ user }) {
           >
             {CURRENCIES.map((c) => (
               <option key={c.code} value={c.code}>
-                {c.code} ({c.symbol}) — {c.label}
+                {c.code} ({c.symbol}) — {c.name}
               </option>
             ))}
           </select>
@@ -194,11 +180,10 @@ function PasswordSection() {
     setLoading(true);
     try {
       await settingsApi.updatePassword(form);
-      toast.success('Password updated');
+      toast.success('Password updated. Other devices have been signed out.');
       setForm({ current_password: '', password: '', password_confirmation: '' });
     } catch (err) {
-      const errors = err.response?.data?.errors;
-      toast.error(errors ? Object.values(errors)[0][0] : 'Failed to update password');
+      toast.error(getErrorMessage(err, 'Failed to update password'));
     } finally {
       setLoading(false);
     }

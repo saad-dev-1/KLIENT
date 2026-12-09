@@ -1,16 +1,47 @@
-# React + Vite
+# Klient: frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React web app for [Klient](../README.md). It talks to the Laravel API in [`../backend`](../backend).
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+You need Node 20+ and the API running (see the [backend README](../backend/README.md)).
 
-## React Compiler
+```bash
+npm install
+echo "VITE_API_URL=http://127.0.0.1:8000/api" > .env
+npm run dev          # http://localhost:5173
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Variable | What it is |
+| --- | --- |
+| `VITE_API_URL` | Base URL of the Klient API, ending in `/api` |
 
-## Expanding the ESLint configuration
+## Scripts
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Build for production into `dist/` |
+| `npm run preview` | Serve the production build |
+| `npm run lint` | Run ESLint |
+
+## How it is built
+
+- **React 19 + React Router 7**; every page is loaded lazily, so the first load stays small
+- **Tailwind CSS** with a light and a dark theme
+- **Axios** instance that adds the token and sends expired sessions back to the login page
+- Shared helpers for money (`Intl` formatting), dates, CSV export and file downloads
+- The task board uses native HTML5 drag and drop with optimistic updates, and arrow keys as a keyboard alternative
+
+```
+src/
+  api/          one module per API resource, plus the Axios instance
+  components/   layout (sidebar, top bar, command palette), invoices, tasks, shared UI
+  context/      auth and theme
+  pages/        one file per route
+  utils/        money, dates, CSV export, downloads, error messages
+```
+
+## Deploying to Vercel
+
+Import the repository in Vercel, set **Root Directory** to `frontend`, and add `VITE_API_URL` pointing to the deployed API. `vercel.json` sends every route to `index.html` so deep links work.

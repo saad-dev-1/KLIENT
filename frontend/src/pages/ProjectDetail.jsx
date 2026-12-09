@@ -28,6 +28,7 @@ import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import { projectsApi } from '../api/projects';
+import { getErrorMessage } from '../utils/errors';
 import { tasksApi } from '../api/tasks';
 import { clientsApi } from '../api/clients';
 import { attachmentsApi } from '../api/attachments';
@@ -43,8 +44,6 @@ const projectStatusStyles = {
   completed: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20',
   on_hold: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20',
 };
-
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api';
 
 function formatBytes(bytes) {
   if (!bytes) return '0 B';
@@ -109,11 +108,6 @@ export default function ProjectDetail() {
   const [attachmentDeleting, setAttachmentDeleting] = useState(false);
   const [downloadingId, setDownloadingId] = useState(null);
 
-  useEffect(() => {
-    fetchAll();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
   const fetchAll = async () => {
     setLoading(true);
     setError(null);
@@ -130,6 +124,11 @@ export default function ProjectDetail() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchAll();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
 
   // ============= EDIT PROJECT =============
   const openEdit = () => {
@@ -162,7 +161,7 @@ export default function ProjectDetail() {
       toast.success('Project updated');
       setIsEditOpen(false);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update project');
+      toast.error(getErrorMessage(err, 'Failed to update project'));
     } finally {
       setSubmitting(false);
     }
@@ -311,7 +310,7 @@ export default function ProjectDetail() {
       setProject((prev) => ({ ...prev, attachments: [uploaded, ...(prev.attachments || [])] }));
       toast.success('File uploaded');
     } catch (err) {
-      toast.error('Failed to upload file');
+      toast.error(getErrorMessage(err, 'Failed to upload file'));
     } finally {
       setUploading(false);
       setUploadProgress(0);
@@ -324,22 +323,7 @@ export default function ProjectDetail() {
     if (downloadingId) return;
     setDownloadingId(file.id);
     try {
-      const token = localStorage.getItem('token');
-      const response = await fetch(`${API_URL}/attachments/${file.id}/download`, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name || file.original_name || 'file';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-      toast.success('Download started');
+      await attachmentsApi.download({ id: file.id, name: file.name || file.original_name || 'file' });
     } catch (err) {
       toast.error('Failed to download file');
     } finally {
@@ -592,7 +576,7 @@ export default function ProjectDetail() {
           </button>
         </div>
 
-        <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".jpg,.jpeg,.png,.gif,.webp,.svg,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z,.gz" />
+        <input type="file" ref={fileInputRef} onChange={handleFileChange} className="hidden" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z,.gz" />
 
         {attachmentsArray.length === 0 ? (
           <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl py-16 text-center shadow-sm">
@@ -672,7 +656,10 @@ export default function ProjectDetail() {
             </div>
             <div>
               <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Progress (%)</label>
-              <input type="number" min="0" max="100" value={form.progress} onChange={(e) => setForm({ ...form, progress: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20" />
+              <input type="number" min="0" max="100" value={tasksArray.length ? progress : form.progress} disabled={tasksArray.length > 0} onChange={(e) => setForm({ ...form, progress: e.target.value })} className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 disabled:opacity-60" />
+              {tasksArray.length > 0 && (
+                <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Set automatically from the tasks.</p>
+              )}
             </div>
           </div>
           <div>

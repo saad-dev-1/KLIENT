@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -11,21 +11,23 @@ import {
   Pencil,
   Trash2,
   AlertTriangle,
+  FileText,
+  Plus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import { clientsApi } from '../api/clients';
-
-const statusStyles = {
-  active: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/10 dark:text-violet-400 dark:border-violet-500/20',
-  completed: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20',
-  on_hold: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20',
-};
+import StatusBadge from '../components/ui/StatusBadge';
+import { cardClass, inputClass, labelClass, secondaryButton } from '../components/ui/styles';
+import { useCurrency } from '../utils/currency';
+import { getErrorMessage } from '../utils/errors';
+import { formatDate } from '../utils/date';
 
 export default function ClientDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { format } = useCurrency();
   const [client, setClient] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -33,25 +35,24 @@ export default function ClientDetail() {
   const [submitting, setSubmitting] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', company: '', phone: '' });
+  const [form, setForm] = useState({ name: '', email: '', company: '', phone: '', notes: '' });
 
-  useEffect(() => {
-    fetchClient();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
-
-  const fetchClient = async () => {
+  const fetchClient = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const data = await clientsApi.get(id);
       setClient(data);
     } catch (err) {
-      setError(err.response?.status === 404 ? 'Client not found.' : 'Failed to load client.');
+      setError([403, 404].includes(err.response?.status) ? 'Client not found.' : 'Failed to load client.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
+
+  useEffect(() => {
+    fetchClient();
+  }, [fetchClient]);
 
   const openEditModal = () => {
     setForm({
@@ -59,6 +60,7 @@ export default function ClientDetail() {
       email: client.email || '',
       company: client.company || '',
       phone: client.phone || '',
+      notes: client.notes || '',
     });
     setIsEditModalOpen(true);
   };
@@ -73,7 +75,7 @@ export default function ClientDetail() {
       toast.success('Client updated');
     } catch (err) {
       const errors = err.response?.data?.errors;
-      const message = errors ? Object.values(errors)[0][0] : err.response?.data?.message || 'Failed to update client';
+      const message = errors ? Object.values(errors)[0][0] : getErrorMessage(err, 'Failed to update client');
       toast.error(message);
     } finally {
       setSubmitting(false);
@@ -118,6 +120,8 @@ export default function ClientDetail() {
     .toUpperCase();
 
   const projects = Array.isArray(client.projects) ? client.projects : [];
+  const invoices = Array.isArray(client.invoices) ? client.invoices : [];
+  const stats = client.stats || { billed: 0, paid: 0, outstanding: 0 };
 
   return (
     <div className="max-w-5xl mx-auto font-sans pb-12">
@@ -145,6 +149,12 @@ export default function ClientDetail() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link to={`/invoices?client=${client.id}`} className={secondaryButton}>
+            <FileText size={16} /> New Invoice
+          </Link>
+          <Link to={`/projects?new=1&client=${client.id}`} className={secondaryButton}>
+            <Plus size={16} /> New Project
+          </Link>
           <button
             onClick={openEditModal}
             className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 dark:bg-[#121214] dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all shadow-sm"
@@ -160,6 +170,20 @@ export default function ClientDetail() {
         </div>
       </div>
 
+      {/* Billing */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+        {[
+          ['Billed', stats.billed, 'text-slate-900 dark:text-white'],
+          ['Paid', stats.paid, 'text-emerald-600 dark:text-emerald-400'],
+          ['Outstanding', stats.outstanding, 'text-violet-600 dark:text-violet-400'],
+        ].map(([label, value, tone]) => (
+          <div key={label} className={`${cardClass} p-5`}>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">{label}</p>
+            <p className={`text-2xl font-extrabold tabular-nums tracking-tight ${tone}`}>{format(value)}</p>
+          </div>
+        ))}
+      </div>
+
       {/* Info Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
         <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm">
@@ -167,7 +191,11 @@ export default function ClientDetail() {
             <Mail size={16} className="text-slate-400" />
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Email</p>
           </div>
-          <p className="text-base font-bold text-slate-900 dark:text-white truncate">{client.email || '—'}</p>
+          {client.email ? (
+            <a href={`mailto:${client.email}`} className="text-base font-bold text-slate-900 dark:text-white truncate block hover:text-violet-600">{client.email}</a>
+          ) : (
+            <p className="text-base font-bold text-slate-900 dark:text-white">—</p>
+          )}
         </div>
         <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
@@ -187,6 +215,30 @@ export default function ClientDetail() {
           <p className="text-sm font-medium text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed">
             {client.notes}
           </p>
+        </div>
+      )}
+
+      {/* Invoices */}
+      {invoices.length > 0 && (
+        <div className="mb-8">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4">
+            Invoices <span className="text-slate-400 font-medium text-sm ml-1">({invoices.length})</span>
+          </h2>
+          <div className={`${cardClass} overflow-hidden divide-y divide-slate-100 dark:divide-white/5`}>
+            {invoices.map((invoice) => (
+              <Link key={invoice.id} to={`/invoices/${invoice.id}`} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
+                <div className="flex items-center gap-3 min-w-0">
+                  <FileText size={18} className="text-slate-400 flex-shrink-0" />
+                  <span className="text-sm font-bold text-slate-900 dark:text-white">{invoice.number}</span>
+                  <StatusBadge status={invoice.status} />
+                </div>
+                <div className="flex items-center gap-6">
+                  <span className="hidden sm:block text-xs font-medium text-slate-500 dark:text-slate-400">Due {formatDate(invoice.due_date)}</span>
+                  <span className="text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">{format(invoice.total)}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
       )}
 
@@ -224,14 +276,12 @@ export default function ClientDetail() {
                         <span className="text-base font-bold text-slate-900 dark:text-white truncate group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
                           {project.name}
                         </span>
-                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${statusStyles[project.status] || statusStyles.active}`}>
-                          {(project.status || 'active').replace('_', ' ')}
-                        </span>
+                        <StatusBadge status={project.status} />
                       </div>
                       {project.deadline && (
                         <p className="text-xs text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
                           <Calendar size={12} />
-                          Due {new Date(project.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                          Due {formatDate(project.deadline)}
                         </p>
                       )}
                     </div>
@@ -296,6 +346,15 @@ export default function ClientDetail() {
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
               className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
+            />
+          </div>
+          <div>
+            <label htmlFor="client-notes" className={labelClass}>Notes</label>
+            <textarea
+              id="client-notes"
+              value={form.notes}
+              onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              className={`${inputClass} min-h-[80px] resize-none`}
             />
           </div>
           <div className="flex gap-3 pt-2">

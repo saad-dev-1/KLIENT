@@ -59,8 +59,8 @@ export default function ForgotPassword() {
         <div className="relative z-10 flex items-center gap-4 text-xs font-medium text-slate-500">
           <span>© 2026 Klient</span>
           <span className="w-1 h-1 rounded-full bg-slate-700" />
-          <a href="#" className="hover:text-white transition-colors">Privacy</a>
-          <a href="#" className="hover:text-white transition-colors">Terms</a>
+          <a href="/" className="hover:text-white transition-colors">Home</a>
+          <a href="https://github.com/saad-dev-1/Klient" target="_blank" rel="noreferrer" className="hover:text-white transition-colors">GitHub</a>
         </div>
       </div>
 

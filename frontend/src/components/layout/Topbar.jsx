@@ -12,16 +12,16 @@ import {
   CheckCircle2,
   FileCheck2,
   CheckSquare,
-  Clock
+  Clock,
+  Search,
+  AlertCircle,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import { useTheme } from '../../context/ThemeContext';
 import api from '../../api/axios';
-import toast from 'react-hot-toast';
-
-const CURRENCY_SYMBOLS = {
-  USD: '$', PKR: 'Rs', EUR: '€', GBP: '£', AED: 'AED', INR: '₹',
-};
+import { getCurrencySymbol } from '../../utils/currency';
+import CommandPalette from './CommandPalette';
 
 export default function Topbar({ title, onMenuClick }) {
   const { user, logout } = useAuth();
@@ -31,30 +31,47 @@ export default function Topbar({ title, onMenuClick }) {
   
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const menuRef = useRef(null);
   const notifRef = useRef(null);
   const location = useLocation();
 
   const currencyCode = user?.currency || 'USD';
-  const currencySymbol = CURRENCY_SYMBOLS[currencyCode] || '$';
+  const currencySymbol = getCurrencySymbol(currencyCode);
 
   // Fetch Notifications
-  const fetchNotifications = async () => {
-    try {
-      const res = await api.get('/notifications');
-      setNotifications(res.data.notifications);
-      setUnreadCount(res.data.unread_count);
-    } catch (err) {
-      console.error('Failed to fetch notifications', err);
-    }
-  };
-
   useEffect(() => {
+    const fetchNotifications = async () => {
+      // Skip polling while the tab is in the background.
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const res = await api.get('/notifications');
+        setNotifications(res.data.notifications);
+        setUnreadCount(res.data.unread_count);
+      } catch {
+        // Try again on the next tick.
+      }
+    };
     fetchNotifications();
-    // Poll every 30 seconds for new notifications
     const interval = setInterval(fetchNotifications, 30000);
-    return () => clearInterval(interval);
+    document.addEventListener('visibilitychange', fetchNotifications);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', fetchNotifications);
+    };
+  }, []);
+
+  // Ctrl/Cmd + K opens search from anywhere in the app.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((o) => !o);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, []);
 
   // Close dropdowns on outside click
@@ -85,8 +102,8 @@ export default function Topbar({ title, onMenuClick }) {
         setUnreadCount(0);
         // Update local state to remove unread styling
         setNotifications(prev => prev.map(n => ({ ...n, is_unread: false })));
-      } catch (err) {
-        console.error('Failed to mark notifications as read');
+      } catch {
+        // Leave them unread; the next poll will retry.
       }
     }
   };
@@ -97,6 +114,7 @@ export default function Topbar({ title, onMenuClick }) {
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
+          aria-label="Open menu"
           className="lg:hidden p-2 -ml-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors"
         >
           <Menu size={20} strokeWidth={2} />
@@ -108,6 +126,22 @@ export default function Topbar({ title, onMenuClick }) {
 
       {/* Right: Actions */}
       <div className="flex items-center gap-1 sm:gap-2">
+        <button
+          onClick={() => setPaletteOpen(true)}
+          className="hidden md:inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs font-medium transition-colors w-56"
+          aria-label="Search (Ctrl+K)"
+        >
+          <Search size={14} />
+          <span className="flex-1 text-left">Search...</span>
+          <kbd className="text-[10px] font-bold border border-slate-200 dark:border-white/10 rounded px-1.5 py-0.5 bg-white dark:bg-transparent">Ctrl K</kbd>
+        </button>
+        <button
+          onClick={() => setPaletteOpen(true)}
+          className="md:hidden p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10"
+          aria-label="Search"
+        >
+          <Search size={18} />
+        </button>
         {/* Currency Badge */}
         <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 text-xs font-bold border border-slate-200 dark:border-white/10">
           <span className="text-violet-600 dark:text-violet-400">{currencySymbol}</span>
@@ -118,6 +152,7 @@ export default function Topbar({ title, onMenuClick }) {
         <div className="relative" ref={notifRef}>
           <button
             onClick={handleBellClick}
+            aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
             className={`relative p-2 rounded-lg transition-colors ${
               notifOpen 
                 ? 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white' 
@@ -145,7 +180,9 @@ export default function Topbar({ title, onMenuClick }) {
                       // Dynamic Icon based on activity type
                       let Icon = Clock;
                       let iconColor = 'text-slate-500';
-                      if (notif.action === 'paid') { Icon = CheckCircle2; iconColor = 'text-emerald-500'; }
+                      if (notif.action === 'paid' || notif.action === 'approved') { Icon = CheckCircle2; iconColor = 'text-emerald-500'; }
+                      else if (notif.action === 'overdue' || notif.action === 'changes_requested') { Icon = AlertCircle; iconColor = 'text-rose-500'; }
+                      else if (notif.type === 'feedback') { Icon = MessageSquare; iconColor = 'text-amber-500'; }
                       else if (notif.action === 'created' || notif.action === 'sent') { Icon = FileCheck2; iconColor = 'text-blue-500'; }
                       else if (notif.action === 'completed') { Icon = CheckSquare; iconColor = 'text-violet-500'; }
 
@@ -182,6 +219,7 @@ export default function Topbar({ title, onMenuClick }) {
         {/* Theme Toggle */}
         <button
           onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors"
         >
           <span className="relative block w-[18px] h-[18px]">
@@ -192,7 +230,7 @@ export default function Topbar({ title, onMenuClick }) {
 
         {/* User Menu */}
         <div className="relative" ref={menuRef}>
-          <button onClick={() => setUserMenuOpen(!userMenuOpen)} className="flex items-center gap-1.5 p-1 pl-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
+          <button onClick={() => setUserMenuOpen(!userMenuOpen)} aria-label="Account menu" aria-expanded={userMenuOpen} className="flex items-center gap-1.5 p-1 pl-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 transition-colors">
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shadow-sm">
               {user?.name?.charAt(0).toUpperCase()}
             </div>
@@ -219,6 +257,7 @@ export default function Topbar({ title, onMenuClick }) {
           )}
         </div>
       </div>
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </header>
   );
 }

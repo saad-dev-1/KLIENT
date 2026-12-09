@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Plus,
   Search,
@@ -16,6 +16,7 @@ import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import { projectsApi } from '../api/projects';
 import { clientsApi } from '../api/clients';
+import { getErrorMessage } from '../utils/errors';
 
 const statusStyles = {
   active: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/10 dark:text-violet-400 dark:border-violet-500/20',
@@ -43,12 +44,9 @@ export default function Projects() {
   const [form, setForm] = useState(emptyForm);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       const [projectsData, clientsData] = await Promise.all([
@@ -58,13 +56,24 @@ export default function Projects() {
       setProjects(Array.isArray(projectsData) ? projectsData : []);
       setClients(Array.isArray(clientsData) ? clientsData : []);
     } catch (err) {
-      toast.error('Failed to load projects');
-      setProjects([]);
-      setClients([]);
+      toast.error(getErrorMessage(err, 'Failed to load projects'));
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  // Links such as /projects?new=1&client=5 open the create form.
+  useEffect(() => {
+    if (!searchParams.has('new')) return;
+    setEditingProject(null);
+    setForm({ ...emptyForm, client_id: searchParams.get('client') || '' });
+    setIsModalOpen(true);
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const projectsArray = Array.isArray(projects) ? projects : [];
   const clientsArray = Array.isArray(clients) ? clients : [];
@@ -106,7 +115,7 @@ export default function Projects() {
 
       if (editingProject) {
         const updated = await projectsApi.update(editingProject.id, payload);
-        setProjects(projectsArray.map((p) => (p.id === editingProject.id ? updated : p)));
+        setProjects(projectsArray.map((p) => (p.id === editingProject.id ? { ...p, ...updated } : p)));
         toast.success('Project updated');
       } else {
         const newProject = await projectsApi.create(payload);
@@ -117,9 +126,7 @@ export default function Projects() {
       setEditingProject(null);
       setForm(emptyForm);
     } catch (err) {
-      const errors = err.response?.data?.errors;
-      const message = errors ? Object.values(errors)[0][0] : err.response?.data?.message || 'Something went wrong';
-      toast.error(message);
+      toast.error(getErrorMessage(err, 'Failed to save project'));
     } finally {
       setSubmitting(false);
     }
@@ -360,7 +367,7 @@ function ProjectCard({ project, onEdit, onDelete }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+          <div className="flex items-center gap-1 opacity-100 sm:opacity-40 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex-shrink-0">
             <button
               onClick={(e) => {
                 e.preventDefault();

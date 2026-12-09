@@ -1,57 +1,78 @@
-import { createContext, useState, useEffect } from 'react';
+import { createContext, useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
 
 export const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+function readSavedUser() {
+  try {
+    return localStorage.getItem('token') ? JSON.parse(localStorage.getItem('user') || 'null') : null;
+  } catch {
+    return null;
+  }
+}
 
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    const savedUser = localStorage.getItem('user');
-    if (token && savedUser) {
-      try {
-        setUser(JSON.parse(savedUser));
-      } catch {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-      }
-    }
-    setLoading(false);
+export function AuthProvider({ children }) {
+  // Show the saved user straight away, then confirm the token with /me.
+  const [user, setUser] = useState(readSavedUser);
+  const [loading, setLoading] = useState(() => !!localStorage.getItem('token') && !readSavedUser());
+
+  const saveSession = useCallback((nextUser, token) => {
+    if (token) localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(nextUser));
+    setUser(nextUser);
   }, []);
 
-  const register = async (data) => {
-    const response = await api.post('/register', data);
-    const { user: newUser, token } = response.data;
-    localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(newUser));
-    setUser(newUser);
-    return response.data;
-  };
+  const clearSession = useCallback(() => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setUser(null);
+  }, []);
 
-  const login = async (data) => {
-    const response = await api.post('/login', data);
-    const { user: loggedUser, token } = response.data;
-    localStorage.setItem('token', token);
-    localStorage.setItem('user', JSON.stringify(loggedUser));
-    setUser(loggedUser);
-    return response.data;
-  };
+  useEffect(() => {
+    if (!localStorage.getItem('token')) return;
+    api
+      .get('/me')
+      .then((res) => saveSession(res.data))
+      .catch((err) => {
+        // A 401 is handled by the axios interceptor; keep the session on network errors.
+        if (err.response?.status === 401) clearSession();
+      })
+      .finally(() => setLoading(false));
+  }, [saveSession, clearSession]);
+
+  const authenticate = useCallback(
+    async (path, data) => {
+      const { data: body } = await api.post(path, data);
+      saveSession(body.user, body.token);
+      return body;
+    },
+    [saveSession]
+  );
+
+  const register = (data) => authenticate('/register', data);
+  const login = (data) => authenticate('/login', data);
+  const loginDemo = () => authenticate('/demo');
 
   const logout = async () => {
     try {
       await api.post('/logout');
     } catch {
-      // ignore
+      // The token may already be invalid; sign out locally either way.
     }
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    setUser(null);
+    clearSession();
   };
 
+  /** Merge changes (name, email, currency) into the signed-in user. */
+  const updateUser = useCallback((changes) => {
+    setUser((prev) => {
+      const next = { ...prev, ...changes };
+      localStorage.setItem('user', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ user, loading, register, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, register, login, loginDemo, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
