@@ -12,6 +12,10 @@
 ![Laravel](https://img.shields.io/badge/Laravel-12-ff2d20?logo=laravel&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 
+### [**Live demo → klient-app.vercel.app**](https://klient-app.vercel.app)
+
+Press **"Try the demo — no sign-up"** on the login page to open a workspace full of sample data. It resets every night.
+
 </div>
 
 ![Klient dashboard](docs/screenshots/dashboard.png)
