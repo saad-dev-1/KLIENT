@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "",
+  "installCommand": "",
+  "outputDirectory": "public",
+  "regions": [
+    "iad1"
+  ],
   "functions": {
     "api/index.php": {
       "runtime": "vercel-php@0.7.4",
@@ -7,9 +14,15 @@
     }
   },
   "routes": [
-    { "src": "/(.*)", "dest": "/api/index.php" }
+    {
+      "src": "/(.*)",
+      "dest": "/api/index.php"
+    }
   ],
   "crons": [
-    { "path": "/api/cron/daily", "schedule": "10 0 * * *" }
+    {
+      "path": "/api/cron/daily",
+      "schedule": "10 0 * * *"
+    }
   ]
 }

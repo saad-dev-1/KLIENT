@@ -12,3 +12,8 @@
 .env
 .env.backup
 .phpunit.result.cache
+/package.json
+/package-lock.json
+/vite.config.js
+/resources/js
+/resources/css
