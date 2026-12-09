@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus,
   Search,
@@ -11,12 +11,14 @@ import {
   Building2,
   FileSpreadsheet,
   UserPlus,
+  ExternalLink,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import { clientsApi } from '../api/clients';
 import { getErrorMessage, isPlanLimit } from '../utils/errors';
+import RowMenu from '../components/ui/RowMenu';
 import { exportCsv } from '../utils/csv';
 import { useCurrency } from '../utils/currency';
 import { inputClass, labelClass, primaryButton, secondaryButton } from '../components/ui/styles';
@@ -194,7 +196,7 @@ export default function Clients() {
           {!search && (
             <button
               onClick={openCreateModal}
-              className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md"
+              className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white btn-brand rounded-xl transition-all"
             >
               <Plus size={16} className="mr-2" /> Add Client
             </button>
@@ -203,12 +205,12 @@ export default function Clients() {
       ) : (
         <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
           {/* Table Header */}
-          <div className="hidden sm:grid grid-cols-12 gap-4 px-6 py-4 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <div className="col-span-4">Name</div>
-            <div className="col-span-3">Email</div>
-            <div className="col-span-2">Company</div>
-            <div className="col-span-2 text-right">Paid to date</div>
-            <div className="col-span-1 text-right">Actions</div>
+          <div className="hidden sm:grid sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.9fr)_3rem] gap-4 px-6 py-4 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div>Name</div>
+            <div>Email</div>
+            <div>Company</div>
+            <div className="text-right">Paid to date</div>
+            <div><span className="sr-only">Actions</span></div>
           </div>
 
           <div className="divide-y divide-slate-100 dark:divide-white/5">
@@ -323,7 +325,7 @@ export default function Clients() {
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md"
+              className="flex-1 py-3 rounded-xl text-sm font-bold text-white btn-brand transition-all"
               disabled={submitting}
             >
               {submitting ? 'Saving...' : editingClient ? 'Save Changes' : 'Create Client'}
@@ -336,6 +338,7 @@ export default function Clients() {
 }
 
 function ClientRow({ client, onEdit, onDelete }) {
+  const navigate = useNavigate();
   const { format } = useCurrency();
   const initials = (client.name || '?')
     .split(' ')
@@ -345,9 +348,9 @@ function ClientRow({ client, onEdit, onDelete }) {
     .toUpperCase();
 
   return (
-    <div className="group grid grid-cols-1 sm:grid-cols-12 gap-4 items-center p-4 sm:px-6 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
+    <div className="group grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,0.9fr)_3rem] gap-4 items-center p-4 sm:px-6 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
       {/* Avatar + Name */}
-      <div className="sm:col-span-4 flex items-center gap-3 min-w-0">
+      <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white text-xs font-bold shadow-md flex-shrink-0">
           {initials}
         </div>
@@ -365,7 +368,7 @@ function ClientRow({ client, onEdit, onDelete }) {
       </div>
 
       {/* Email */}
-      <div className="hidden sm:flex sm:col-span-3 items-center gap-2 min-w-0">
+      <div className="hidden sm:flex items-center gap-2 min-w-0">
         {client.email ? (
           <>
             <Mail size={14} className="text-slate-400 flex-shrink-0" />
@@ -379,7 +382,7 @@ function ClientRow({ client, onEdit, onDelete }) {
       </div>
 
       {/* Company */}
-      <div className="hidden sm:flex sm:col-span-2 items-center gap-2 min-w-0">
+      <div className="hidden sm:flex items-center gap-2 min-w-0">
         {client.company ? (
           <>
             <Building2 size={14} className="text-slate-400 flex-shrink-0" />
@@ -392,29 +395,23 @@ function ClientRow({ client, onEdit, onDelete }) {
         )}
       </div>
 
-      <div className="hidden sm:block sm:col-span-2 text-right">
-        <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums">{format(client.paid_total || 0)}</p>
+      <div className="hidden sm:block text-right min-w-0">
+        <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums truncate">{format(client.paid_total || 0)}</p>
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {client.projects_count ?? 0} project{client.projects_count === 1 ? '' : 's'}
         </p>
       </div>
 
-      {/* Actions */}
-      <div className="sm:col-span-1 flex items-center justify-end gap-1 opacity-100 sm:opacity-40 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-        <button
-          onClick={() => onEdit(client)}
-          className="p-2 rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:text-violet-400 dark:hover:bg-violet-500/10 transition-colors"
-          title="Edit"
-        >
-          <Pencil size={16} strokeWidth={2} />
-        </button>
-        <button
-          onClick={() => onDelete(client)}
-          className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition-colors"
-          title="Delete"
-        >
-          <Trash2 size={16} strokeWidth={2} />
-        </button>
+      <div className="flex justify-end">
+        <RowMenu
+          label={`Actions for ${client.name}`}
+          items={[
+            { label: 'Open client', icon: ExternalLink, onClick: () => navigate(`/clients/${client.id}`) },
+            { label: 'Edit', icon: Pencil, onClick: () => onEdit(client) },
+            { label: 'divider', divider: true },
+            { label: 'Delete', icon: Trash2, onClick: () => onDelete(client), tone: 'danger' },
+          ]}
+        />
       </div>
     </div>
   );

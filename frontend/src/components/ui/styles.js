@@ -7,7 +7,7 @@ export const labelClass =
   'block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400';
 
 export const primaryButton =
-  'inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-all shadow-md disabled:opacity-60 disabled:cursor-not-allowed dark:bg-white dark:text-black dark:hover:bg-slate-200';
+  'inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-white btn-brand rounded-xl transition-all disabled:opacity-60 disabled:cursor-not-allowed';
 
 export const secondaryButton =
   'inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-all disabled:opacity-60 disabled:cursor-not-allowed dark:bg-[#121214] dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5';

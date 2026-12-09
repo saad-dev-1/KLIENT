@@ -39,7 +39,7 @@ export default function MarketingNav() {
             {isDark ? <Sun size={16} /> : <Moon size={16} />}
           </button>
           {user ? (
-            <Link to="/dashboard" className="px-4 py-2 text-sm font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-colors">
+            <Link to="/dashboard" className="px-4 py-2 text-sm font-bold rounded-lg btn-brand transition-colors">
               Open app
             </Link>
           ) : (
@@ -47,7 +47,7 @@ export default function MarketingNav() {
               <Link to="/login" className="hidden sm:block px-2 text-sm font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors">
                 Sign in
               </Link>
-              <Link to="/register" className="px-4 py-2 text-sm font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-colors">
+              <Link to="/register" className="px-4 py-2 text-sm font-bold rounded-lg btn-brand transition-colors">
                 Get started
               </Link>
             </>

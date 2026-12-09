@@ -15,6 +15,7 @@ import {
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
+import RowMenu from '../components/ui/RowMenu';
 import { projectsApi } from '../api/projects';
 import { clientsApi } from '../api/clients';
 import { getErrorMessage, isPlanLimit } from '../utils/errors';
@@ -168,7 +169,7 @@ export default function Projects() {
         </div>
         <button
           onClick={openCreateModal}
-          className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 transition-all shadow-md hover:-translate-y-0.5 dark:bg-white dark:text-black dark:hover:bg-slate-200"
+          className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white btn-brand rounded-xl transition-all hover:-translate-y-0.5"
         >
           <Plus size={18} className="mr-2" strokeWidth={2.5} />
           New Project
@@ -204,7 +205,7 @@ export default function Projects() {
           {!search && (
             <button
               onClick={openCreateModal}
-              className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md"
+              className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white btn-brand rounded-xl transition-all"
             >
               <Plus size={16} className="mr-2" /> Create Project
             </button>
@@ -343,7 +344,7 @@ export default function Projects() {
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md"
+              className="flex-1 py-3 rounded-xl text-sm font-bold text-white btn-brand transition-all"
               disabled={submitting}
             >
               {submitting ? 'Saving...' : editingProject ? 'Save Changes' : 'Create Project'}
@@ -374,29 +375,15 @@ function ProjectCard({ project, onEdit, onDelete }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-1 opacity-100 sm:opacity-40 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex-shrink-0">
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onEdit(project);
-              }}
-              className="p-2 rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:text-violet-400 dark:hover:bg-violet-500/10 transition-colors"
-              title="Edit"
-            >
-              <Pencil size={16} strokeWidth={2} />
-            </button>
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onDelete(project);
-              }}
-              className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition-colors"
-              title="Delete"
-            >
-              <Trash2 size={16} strokeWidth={2} />
-            </button>
+          <div className="flex-shrink-0 -mr-1 -mt-1">
+            <RowMenu
+              label={`Actions for ${project.name}`}
+              items={[
+                { label: 'Edit', icon: Pencil, onClick: () => onEdit(project) },
+                { label: 'divider', divider: true },
+                { label: 'Delete', icon: Trash2, onClick: () => onDelete(project), tone: 'danger' },
+              ]}
+            />
           </div>
         </div>
 

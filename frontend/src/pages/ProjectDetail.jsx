@@ -28,6 +28,7 @@ import {
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
+import RowMenu from '../components/ui/RowMenu';
 import { projectsApi } from '../api/projects';
 import { getErrorMessage } from '../utils/errors';
 import { tasksApi } from '../api/tasks';
@@ -384,14 +385,14 @@ export default function ProjectDetail() {
       </Link>
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
-        <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 flex items-center justify-center shadow-sm">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5 mb-8">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="flex-shrink-0 w-14 h-14 rounded-2xl bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 flex items-center justify-center shadow-sm">
             <FolderKanban size={24} className="text-violet-600 dark:text-violet-400" />
           </div>
-          <div>
-            <div className="flex items-center gap-3 mb-1">
-              <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-1">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white break-words">
                 {project.name}
               </h1>
               <span className={`inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider border ${projectStatusStyles[project.status]}`}>
@@ -409,12 +410,14 @@ export default function ProjectDetail() {
           <button onClick={openEdit} className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 dark:bg-[#121214] dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all shadow-sm">
             <Pencil size={16} className="mr-2" /> Edit
           </button>
-          <button onClick={handleShare} disabled={shareLoading} className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 dark:bg-[#121214] dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all shadow-sm">
-            <Share2 size={16} className="mr-2" /> Share
+          <button onClick={handleShare} disabled={shareLoading} className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-white rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 shadow-md shadow-violet-600/25 transition-all disabled:opacity-60">
+            <Share2 size={16} className="mr-2" /> Share with client
           </button>
-          <button onClick={() => setShowDelete(true)} className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-rose-600 bg-rose-50 rounded-xl hover:bg-rose-100 transition-all dark:text-rose-400 dark:bg-rose-500/10 dark:hover:bg-rose-500/20">
-            <Trash2 size={16} className="mr-2" /> Delete
-          </button>
+          <RowMenu
+            label="More project actions"
+            className="border-slate-200 dark:border-white/10 bg-white dark:bg-[#121214] w-10 h-10 rounded-xl"
+            items={[{ label: 'Delete project', icon: Trash2, onClick: () => setShowDelete(true), tone: 'danger' }]}
+          />
         </div>
       </div>
 
@@ -520,7 +523,7 @@ export default function ProjectDetail() {
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">No tasks yet</h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mb-6">Add your first task to start tracking progress.</p>
-            <button onClick={openAddTask} className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md">
+            <button onClick={openAddTask} className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white btn-brand rounded-xl transition-all">
               <Plus size={16} className="mr-2" /> Add First Task
             </button>
           </div>
@@ -549,11 +552,11 @@ export default function ProjectDetail() {
                       <span className={`hidden sm:inline-flex px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${task.status === 'done' ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20' : task.status === 'doing' ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:border-amber-500/20' : 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-white/10 dark:text-slate-300 dark:border-white/10'}`}>
                         {task.status.replace('_', ' ')}
                       </span>
-                      <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => openEditTask(task)} className="p-2 rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-colors">
+                      <div className="flex items-center gap-1 opacity-100 sm:opacity-60 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                        <button onClick={() => openEditTask(task)} aria-label={`Edit task ${task.title}`} title="Edit task" className="p-2 rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-colors">
                           <Pencil size={16} strokeWidth={2} />
                         </button>
-                        <button onClick={() => setTaskDeleteTarget(task)} className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
+                        <button onClick={() => setTaskDeleteTarget(task)} aria-label={`Delete task ${task.title}`} title="Delete task" className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
                           <Trash2 size={16} strokeWidth={2} />
                         </button>
                       </div>
@@ -586,7 +589,7 @@ export default function ProjectDetail() {
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">No files yet</h3>
             <p className="text-sm text-slate-500 dark:text-slate-400 font-medium mb-6">Upload images, PDFs, or documents to share with your client.</p>
-            <button onClick={handleFileSelect} className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md">
+            <button onClick={handleFileSelect} className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white btn-brand rounded-xl transition-all">
               <Upload size={16} className="mr-2" /> Upload First File
             </button>
           </div>
@@ -610,11 +613,11 @@ export default function ProjectDetail() {
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={() => handleFileDownload(file)} disabled={isDownloading} className="p-2 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-white/10 transition-colors disabled:opacity-50">
+                    <div className="flex items-center gap-1 opacity-100 sm:opacity-60 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                      <button onClick={() => handleFileDownload(file)} disabled={isDownloading} aria-label={`Download ${file.name || file.original_name}`} title="Download" className="p-2 rounded-lg text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-white/10 transition-colors disabled:opacity-50">
                         {isDownloading ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} strokeWidth={2} />}
                       </button>
-                      <button onClick={() => setAttachmentDeleteTarget(file)} className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition-colors">
+                      <button onClick={() => setAttachmentDeleteTarget(file)} aria-label={`Delete ${file.name || file.original_name}`} title="Delete file" className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10 transition-colors">
                         <Trash2 size={16} strokeWidth={2} />
                       </button>
                     </div>
@@ -669,7 +672,7 @@ export default function ProjectDetail() {
           </div>
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={() => setIsEditOpen(false)} className="flex-1 py-3 rounded-xl text-sm font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 dark:bg-transparent dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all" disabled={submitting}>Cancel</button>
-            <button type="submit" className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md" disabled={submitting}>{submitting ? 'Saving...' : 'Save Changes'}</button>
+            <button type="submit" className="flex-1 py-3 rounded-xl text-sm font-bold text-white btn-brand transition-all" disabled={submitting}>{submitting ? 'Saving...' : 'Save Changes'}</button>
           </div>
         </form>
       </Modal>
@@ -684,7 +687,7 @@ export default function ProjectDetail() {
           </div>
           <div className="flex gap-3 pt-2">
             <button onClick={handleUnshare} disabled={shareLoading} className="flex-1 py-3 rounded-xl text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 dark:text-rose-400 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 transition-all">Stop Sharing</button>
-            <button onClick={() => setShowShare(false)} className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md">Done</button>
+            <button onClick={() => setShowShare(false)} className="flex-1 py-3 rounded-xl text-sm font-bold text-white btn-brand transition-all">Done</button>
           </div>
         </div>
       </Modal>
@@ -716,7 +719,7 @@ export default function ProjectDetail() {
           </div>
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={() => { setIsTaskOpen(false); setEditingTask(null); setTaskForm(emptyTaskForm); }} className="flex-1 py-3 rounded-xl text-sm font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 dark:bg-transparent dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all" disabled={taskSubmitting}>Cancel</button>
-            <button type="submit" className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md" disabled={taskSubmitting}>{taskSubmitting ? 'Saving...' : editingTask ? 'Update Task' : 'Add Task'}</button>
+            <button type="submit" className="flex-1 py-3 rounded-xl text-sm font-bold text-white btn-brand transition-all" disabled={taskSubmitting}>{taskSubmitting ? 'Saving...' : editingTask ? 'Update Task' : 'Add Task'}</button>
           </div>
         </form>
       </Modal>

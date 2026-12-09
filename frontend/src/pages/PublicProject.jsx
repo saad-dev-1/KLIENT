@@ -132,7 +132,7 @@ export default function PublicProject() {
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mb-8">
             {error || 'This project link is invalid or has been disabled.'}
           </p>
-          <Link to="/" className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md">
+          <Link to="/" className="inline-flex items-center justify-center px-5 py-2.5 text-sm font-bold text-white btn-brand rounded-xl transition-all">
             Go to Klient
           </Link>
         </div>
@@ -465,7 +465,7 @@ export default function PublicProject() {
                     <button type="button" onClick={handleCancelForm} disabled={submitting} className="flex-1 py-3 rounded-xl text-sm font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 dark:bg-transparent dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all">
                       Cancel
                     </button>
-                    <button type="submit" disabled={submitting} className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md flex items-center justify-center gap-2">
+                    <button type="submit" disabled={submitting} className="flex-1 py-3 rounded-xl text-sm font-bold text-white btn-brand transition-all flex items-center justify-center gap-2">
                       {submitting ? <><Loader2 size={16} className="animate-spin" /> Submitting...</> : 'Submit Feedback'}
                     </button>
                   </div>
@@ -486,7 +486,7 @@ export default function PublicProject() {
           </p>
           <Link
             to="/register"
-            className="inline-flex items-center justify-center px-6 py-3 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md hover:-translate-y-0.5 group"
+            className="inline-flex items-center justify-center px-6 py-3 text-sm font-bold text-white btn-brand rounded-xl transition-all hover:-translate-y-0.5 group"
           >
             Get started with Klient
             <ArrowRight size={16} className="ml-2 group-hover:translate-x-1 transition-transform" />

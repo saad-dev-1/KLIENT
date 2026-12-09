@@ -16,8 +16,9 @@ import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import StatusBadge from '../components/ui/StatusBadge';
+import RowMenu from '../components/ui/RowMenu';
 import SendInvoiceModal from '../components/invoices/SendInvoiceModal';
-import { inputClass, labelClass, primaryButton, secondaryButton, cardClass, iconButton } from '../components/ui/styles';
+import { inputClass, labelClass, primaryButton, secondaryButton, cardClass } from '../components/ui/styles';
 import { invoicesApi } from '../api/invoices';
 import { clientsApi } from '../api/clients';
 import { useCurrency } from '../utils/currency';
@@ -339,12 +340,12 @@ export default function Invoices() {
         </div>
       ) : (
         <div className={`${cardClass} overflow-hidden`}>
-          <div className="hidden sm:grid grid-cols-12 gap-4 px-6 py-4 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            <div className="col-span-3">Invoice</div>
-            <div className="col-span-3">Client</div>
-            <div className="col-span-2">Due Date</div>
-            <div className="col-span-2 text-right">Amount</div>
-            <div className="col-span-2 text-right">Actions</div>
+          <div className="hidden sm:grid sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_5.5rem] gap-4 px-6 py-4 border-b border-slate-100 dark:border-white/5 bg-slate-50/50 dark:bg-white/[0.02] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div>Invoice</div>
+            <div>Client</div>
+            <div>Due date</div>
+            <div className="text-right">Amount</div>
+            <div className="text-right"><span className="sr-only">Actions</span></div>
           </div>
 
           <div className="divide-y divide-slate-100 dark:divide-white/5">
@@ -359,6 +360,7 @@ export default function Invoices() {
                 onMarkPaid={() => handleMarkPaid(invoice)}
                 onDownload={() => handleDownload(invoice)}
                 onSend={() => setSendTarget(invoice)}
+                onOpen={() => navigate(`/invoices/${invoice.id}`)}
               />
             ))}
           </div>
@@ -558,12 +560,12 @@ function SummaryCard({ label, value, tone }) {
   );
 }
 
-function InvoiceRow({ invoice, format, editing, onDelete, onEdit, onMarkPaid, onDownload, onSend }) {
+function InvoiceRow({ invoice, format, editing, onDelete, onEdit, onMarkPaid, onDownload, onSend, onOpen }) {
   const isPaid = invoice.status === 'paid';
 
   return (
-    <div className="group grid grid-cols-1 sm:grid-cols-12 gap-4 items-center p-4 sm:px-6 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
-      <div className="sm:col-span-3 flex items-center gap-3 min-w-0">
+    <div className="group relative grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.1fr)_minmax(0,0.8fr)_minmax(0,0.9fr)_5.5rem] gap-x-4 gap-y-2 items-center p-4 sm:px-6 hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
+      <div className="flex items-center gap-3 min-w-0">
         <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-center justify-center flex-shrink-0 group-hover:bg-violet-50 dark:group-hover:bg-violet-500/10 group-hover:border-violet-200 transition-colors">
           <FileText size={18} className="text-slate-500 group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors" />
         </div>
@@ -575,45 +577,44 @@ function InvoiceRow({ invoice, format, editing, onDelete, onEdit, onMarkPaid, on
         </div>
       </div>
 
-      <div className="sm:col-span-3 hidden sm:block min-w-0">
+      <div className="hidden sm:block min-w-0">
         <p className="text-sm font-medium text-slate-700 dark:text-slate-300 truncate">{invoice.client?.name || 'No client'}</p>
       </div>
 
-      <div className="sm:col-span-2 hidden sm:block">
-        <p className={`text-sm font-medium ${invoice.status === 'overdue' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}>
+      <div className="hidden sm:block min-w-0">
+        <p className={`text-sm font-medium truncate ${invoice.status === 'overdue' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}>
           {formatDate(invoice.due_date) || '—'}
         </p>
       </div>
 
-      <div className="sm:col-span-2 text-left sm:text-right">
-        <p className="text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">{format(invoice.total)}</p>
-        <p className="text-xs text-slate-500 sm:hidden mt-1">
+      <div className="col-span-2 sm:col-span-1 row-start-2 sm:row-start-auto min-w-0 text-left sm:text-right pl-[3.25rem] sm:pl-0">
+        <p className="text-sm font-extrabold text-slate-900 dark:text-white tabular-nums truncate">{format(invoice.total)}</p>
+        <p className="text-xs text-slate-500 sm:hidden mt-1 truncate">
           {invoice.client?.name || 'No client'} • Due {formatDate(invoice.due_date)}
         </p>
       </div>
 
-      <div className="sm:col-span-2 flex items-center justify-start sm:justify-end gap-1 opacity-100 sm:opacity-40 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-        {!isPaid && (
-          <button onClick={onSend} className={`${iconButton} hover:text-violet-600 hover:bg-violet-50 dark:hover:text-violet-400 dark:hover:bg-violet-500/10`} title="Send to client" aria-label={`Send ${invoice.number}`}>
-            <Mail size={16} />
-          </button>
-        )}
-        {!isPaid && (
-          <button onClick={onEdit} disabled={editing} className={`${iconButton} hover:text-violet-600 hover:bg-violet-50 dark:hover:text-violet-400 dark:hover:bg-violet-500/10`} title="Edit" aria-label={`Edit ${invoice.number}`}>
-            {editing ? <Loader2 size={16} className="animate-spin" /> : <Pencil size={16} />}
-          </button>
-        )}
-        <button onClick={onDownload} className={`${iconButton} hover:text-slate-900 hover:bg-slate-100 dark:hover:text-white dark:hover:bg-white/10`} title="Download PDF" aria-label={`Download ${invoice.number} as PDF`}>
-          <Download size={16} />
+      <div className="row-start-1 col-start-2 sm:row-start-auto sm:col-start-auto flex items-center justify-end gap-1">
+        <button
+          type="button"
+          onClick={onDownload}
+          className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-white/10 transition-colors"
+          title="Download PDF"
+          aria-label={`Download ${invoice.number} as PDF`}
+        >
+          <Download size={17} />
         </button>
-        {!isPaid && (
-          <button onClick={onMarkPaid} className={`${iconButton} hover:text-emerald-600 hover:bg-emerald-50 dark:hover:text-emerald-400 dark:hover:bg-emerald-500/10`} title="Mark as paid" aria-label={`Mark ${invoice.number} as paid`}>
-            <CheckCircle2 size={16} />
-          </button>
-        )}
-        <button onClick={onDelete} className={`${iconButton} hover:text-rose-600 hover:bg-rose-50 dark:hover:text-rose-400 dark:hover:bg-rose-500/10`} title="Delete" aria-label={`Delete ${invoice.number}`}>
-          <Trash2 size={16} />
-        </button>
+        <RowMenu
+          label={`Actions for ${invoice.number}`}
+          items={[
+            { label: 'Open invoice', icon: FileText, onClick: onOpen },
+            { label: 'Send to client', icon: Mail, onClick: onSend, hidden: isPaid },
+            { label: editing ? 'Opening…' : 'Edit', icon: Pencil, onClick: onEdit, hidden: isPaid, disabled: editing },
+            { label: 'Mark as paid', icon: CheckCircle2, onClick: onMarkPaid, hidden: isPaid, tone: 'success' },
+            { label: 'divider', divider: true },
+            { label: 'Delete', icon: Trash2, onClick: onDelete, tone: 'danger' },
+          ]}
+        />
       </div>
     </div>
   );

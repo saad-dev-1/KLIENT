@@ -83,7 +83,7 @@ export default function ForgotPassword() {
               </p>
               <Link
                 to="/login"
-                className={`inline-flex items-center justify-center w-full py-3.5 text-sm font-bold rounded-xl transition-all shadow-md ${isDark ? 'bg-white text-black hover:bg-slate-200' : 'bg-slate-900 text-white hover:bg-slate-800'}`}
+                className={`inline-flex items-center justify-center w-full py-3.5 text-sm font-bold rounded-xl transition-all shadow-md btn-brand`}
               >
                 <ArrowLeft size={16} className="mr-2" /> Back to Sign in
               </Link>
@@ -119,7 +119,7 @@ export default function ForgotPassword() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className={`w-full flex justify-center items-center gap-2 py-3.5 rounded-xl text-sm font-bold transition-all shadow-lg hover:-translate-y-0.5 ${isDark ? 'bg-white text-black shadow-white/10 hover:shadow-white/20' : 'bg-slate-900 text-white shadow-slate-900/20 hover:shadow-slate-900/30'}`}
+                  className={`w-full flex justify-center items-center gap-2 py-3.5 rounded-xl text-sm font-bold transition-all shadow-lg hover:-translate-y-0.5 btn-brand`}
                 >
                   {loading ? <Loader2 size={18} className="animate-spin" /> : <Mail size={16} />}
                   {loading ? 'Sending...' : 'Send Reset Link'}

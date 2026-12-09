@@ -316,7 +316,7 @@ export default function Tasks() {
                     {{ todo: 'To do', doing: 'In progress', done: 'Done' }[task.status] || task.status}
                   </span>
 
-                  <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                  <div className="flex items-center gap-1 opacity-100 sm:opacity-60 group-hover:opacity-100 focus-within:opacity-100 transition-opacity flex-shrink-0">
                     <button
                       onClick={(e) => openEditModal(task, e)}
                       className="p-2 rounded-lg text-slate-400 hover:text-violet-600 hover:bg-violet-50 dark:hover:text-violet-400 dark:hover:bg-violet-500/10 transition-colors"
@@ -388,7 +388,7 @@ export default function Tasks() {
             <button type="button" onClick={closeModal} className="flex-1 py-3 rounded-xl text-sm font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 dark:bg-transparent dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all" disabled={submitting}>
               Cancel
             </button>
-            <button type="submit" className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md" disabled={submitting}>
+            <button type="submit" className="flex-1 py-3 rounded-xl text-sm font-bold text-white btn-brand transition-all" disabled={submitting}>
               {submitting ? 'Updating...' : 'Update Task'}
             </button>
           </div>

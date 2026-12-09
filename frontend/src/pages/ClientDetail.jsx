@@ -17,6 +17,7 @@ import {
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
+import RowMenu from '../components/ui/RowMenu';
 import { clientsApi } from '../api/clients';
 import StatusBadge from '../components/ui/StatusBadge';
 import { cardClass, inputClass, labelClass, secondaryButton } from '../components/ui/styles';
@@ -131,13 +132,13 @@ export default function ClientDetail() {
       </Link>
 
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white text-xl font-extrabold shadow-lg">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5 mb-8">
+        <div className="flex items-center gap-4 min-w-0">
+          <div className="flex-shrink-0 w-16 h-16 rounded-2xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white text-xl font-extrabold shadow-lg">
             {initials}
           </div>
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+          <div className="min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white break-words">
               {client.name}
             </h1>
             {client.company && (
@@ -155,18 +156,14 @@ export default function ClientDetail() {
           <Link to={`/projects?new=1&client=${client.id}`} className={secondaryButton}>
             <Plus size={16} /> New Project
           </Link>
-          <button
-            onClick={openEditModal}
-            className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 dark:bg-[#121214] dark:text-slate-300 dark:border-white/10 dark:hover:bg-white/5 transition-all shadow-sm"
-          >
-            <Pencil size={16} className="mr-2" /> Edit
+          <button onClick={openEditModal} className={secondaryButton}>
+            <Pencil size={16} /> Edit
           </button>
-          <button
-            onClick={() => setShowDelete(true)}
-            className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-bold text-rose-600 bg-rose-50 rounded-xl hover:bg-rose-100 transition-all dark:text-rose-400 dark:bg-rose-500/10 dark:hover:bg-rose-500/20"
-          >
-            <Trash2 size={16} className="mr-2" /> Delete
-          </button>
+          <RowMenu
+            label="More client actions"
+            className="border-slate-200 dark:border-white/10 bg-white dark:bg-[#121214] w-10 h-10 rounded-xl"
+            items={[{ label: 'Delete client', icon: Trash2, onClick: () => setShowDelete(true), tone: 'danger' }]}
+          />
         </div>
       </div>
 
@@ -368,7 +365,7 @@ export default function ClientDetail() {
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 rounded-xl text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md"
+              className="flex-1 py-3 rounded-xl text-sm font-bold text-white btn-brand transition-all"
               disabled={submitting}
             >
               {submitting ? 'Saving...' : 'Save Changes'}

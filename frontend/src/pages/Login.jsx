@@ -192,11 +192,7 @@ export default function Login() {
               <button
                 type="submit"
                 disabled={loading}
-                className={`w-full flex justify-center items-center gap-2 py-3.5 rounded-xl text-sm font-bold transition-all shadow-lg hover:-translate-y-0.5 ${
-                  isDark 
-                    ? 'bg-white text-black shadow-white/10 hover:shadow-white/20' 
-                    : 'bg-slate-900 text-white shadow-slate-900/20 hover:shadow-slate-900/30'
-                }`}
+                className={`w-full flex justify-center items-center gap-2 py-3.5 rounded-xl text-sm font-bold transition-all shadow-lg hover:-translate-y-0.5 btn-brand`}
               >
                 {loading ? <Loader2 size={18} className="animate-spin" /> : null}
                 {loading ? 'Signing in...' : 'Sign in'}

@@ -103,7 +103,7 @@ function ProfileSection({ user }) {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center px-5 py-3 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md disabled:opacity-50"
+            className="inline-flex items-center justify-center px-5 py-3 text-sm font-bold text-white btn-brand rounded-xl transition-all disabled:opacity-50"
           >
             {loading ? <><Loader2 size={16} className="mr-2 animate-spin" /> Saving...</> : <><Save size={16} className="mr-2" /> Save Changes</>}
           </button>
@@ -170,7 +170,7 @@ function CurrencySection({ user }) {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center px-5 py-3 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md disabled:opacity-50"
+            className="inline-flex items-center justify-center px-5 py-3 text-sm font-bold text-white btn-brand rounded-xl transition-all disabled:opacity-50"
           >
             {loading ? <><Loader2 size={16} className="mr-2 animate-spin" /> Saving...</> : <><Save size={16} className="mr-2" /> Save Currency</>}
           </button>
@@ -257,7 +257,7 @@ function PasswordSection() {
           <button
             type="submit"
             disabled={loading}
-            className="inline-flex items-center justify-center px-5 py-3 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 dark:bg-white dark:text-black dark:hover:bg-slate-200 transition-all shadow-md disabled:opacity-50"
+            className="inline-flex items-center justify-center px-5 py-3 text-sm font-bold text-white btn-brand rounded-xl transition-all disabled:opacity-50"
           >
             {loading ? <><Loader2 size={16} className="mr-2 animate-spin" /> Updating...</> : <><Lock size={16} className="mr-2" /> Update Password</>}
           </button>

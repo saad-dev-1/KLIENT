@@ -206,7 +206,7 @@ export default function Dashboard() {
                           <span className="text-slate-900 dark:text-white tabular-nums">{project.progress || 0}%</span>
                         </div>
                         <div className="h-1.5 bg-slate-100 dark:bg-white/10 rounded-full overflow-hidden">
-                          <div className="h-full bg-slate-900 dark:bg-white rounded-full transition-all duration-700" style={{ width: `${project.progress || 0}%` }} />
+                          <div className="h-full bg-gradient-to-r from-violet-500 to-indigo-500 rounded-full transition-all duration-700" style={{ width: `${project.progress || 0}%` }} />
                         </div>
                       </div>
                       <ArrowRight size={16} className="text-slate-300 dark:text-slate-600 group-hover:text-slate-900 dark:group-hover:text-white transition-colors" />
