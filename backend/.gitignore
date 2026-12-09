@@ -24,3 +24,8 @@ yarn-error.log
 
 /bootstrap/cache/*.php
 /storage/framework/views/*.php
+
+.vercel
+
+.vercel
+.env*
