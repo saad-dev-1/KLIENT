@@ -3,13 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   ArrowRight,
-  BarChart3,
   Bell,
   CheckCircle2,
   FileText,
   FolderKanban,
-  Globe2,
-  KanbanSquare,
   Link2,
   Lock,
   Mail,
@@ -69,41 +66,6 @@ function BrowserFrame({ url, children, className = '' }) {
   );
 }
 
-const TOUR = [
-  {
-    id: 'dashboard',
-    label: 'Dashboard',
-    icon: BarChart3,
-    url: 'klient-app.vercel.app/dashboard',
-    title: 'Know where every project and payment stands',
-    text: 'Revenue this month, what is overdue, what is due next and what your clients said, on one screen.',
-  },
-  {
-    id: 'tasks',
-    label: 'Tasks',
-    icon: KanbanSquare,
-    url: 'klient-app.vercel.app/tasks',
-    title: 'Drag work across a Kanban board',
-    text: 'Tasks for every project on one board. Progress updates itself as cards move to Done.',
-  },
-  {
-    id: 'invoice',
-    label: 'Invoices',
-    icon: FileText,
-    url: 'klient-app.vercel.app/invoices',
-    title: 'Professional invoices in a minute',
-    text: 'Line items, tax and discounts in six currencies. Download the PDF or email it to your client.',
-  },
-  {
-    id: 'share',
-    label: 'Client portal',
-    icon: Globe2,
-    url: 'klient-app.vercel.app/p/brand-refresh',
-    title: 'One link your client actually opens',
-    text: 'Progress, tasks and files on a clean page. Clients approve or ask for changes without an account.',
-  },
-];
-
 const FEATURES = [
   { icon: Link2, title: 'Shareable client portal', text: 'Each project gets a private link. No logins and no apps for your client to install.' },
   { icon: MessageSquare, title: 'Approvals and feedback', text: 'Clients approve work or request changes from the link, and you are notified straight away.' },
@@ -123,8 +85,6 @@ export default function Home() {
   const navigate = useNavigate();
   const { hash } = useLocation();
   const [demoLoading, setDemoLoading] = useState(false);
-  const [tab, setTab] = useState(TOUR[0].id);
-  const active = TOUR.find((t) => t.id === tab);
 
   useReveal();
 
@@ -174,7 +134,7 @@ export default function Home() {
 
           <nav className="hidden md:flex items-center gap-8" aria-label="Main">
             {[
-              ['Product', '#tour'],
+              ['How it works', '#howitworks'],
               ['Features', '#features'],
               ['Pricing', '#pricing'],
             ].map(([label, href]) => (
@@ -279,50 +239,6 @@ export default function Home() {
                 ))}
               </div>
             ))}
-          </div>
-        </section>
-
-        {/* Product tour */}
-        <section id="tour" className="py-20 lg:py-28 px-4 sm:px-6 scroll-mt-16">
-          <div className="max-w-6xl mx-auto">
-            <div data-reveal className="text-center max-w-2xl mx-auto mb-10">
-              <p className={eyebrow}>The product</p>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">See the real thing</h2>
-              <p className={`text-lg font-medium ${muted}`}>These are screenshots of the live app, not mockups.</p>
-            </div>
-
-            <div data-reveal style={{ '--reveal-delay': '100ms' }} role="tablist" aria-label="Product tour" className="flex flex-wrap justify-center gap-2 mb-8">
-              {TOUR.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  id={`tab-${t.id}`}
-                  aria-selected={tab === t.id}
-                  aria-controls="tour-panel"
-                  onClick={() => setTab(t.id)}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all ${
-                    tab === t.id
-                      ? 'bg-slate-900 text-white dark:bg-white dark:text-black shadow-lg'
-                      : 'bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-violet-300 dark:hover:border-violet-500/40'
-                  }`}
-                >
-                  <t.icon size={16} aria-hidden="true" /> {t.label}
-                </button>
-              ))}
-            </div>
-
-            <div data-reveal style={{ '--reveal-delay': '160ms' }} id="tour-panel" role="tabpanel" aria-labelledby={`tab-${active.id}`}>
-              <div className="text-center max-w-xl mx-auto mb-8">
-                <h3 className="text-xl font-bold tracking-tight mb-2">{active.title}</h3>
-                <p className={`font-medium ${muted}`}>{active.text}</p>
-              </div>
-              <BrowserFrame url={active.url} className="max-w-5xl mx-auto">
-                <div key={active.id} className="animate-fade-in">
-                  <Screenshot name={active.id} alt={`${active.label} in Klient`} />
-                </div>
-              </BrowserFrame>
-            </div>
           </div>
         </section>
 

@@ -65,8 +65,8 @@ function FooterLink({ label, href }) {
 export default function SiteFooter() {
   return (
     <footer className="relative z-10 border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#09090B] pt-14 lg:pt-20 pb-10 px-4 sm:px-6 overflow-hidden">
-      <div className="absolute -bottom-6 lg:-bottom-16 left-1/2 -translate-x-1/2 w-full text-center pointer-events-none select-none" aria-hidden="true">
-        <span className="text-[22vw] lg:text-[260px] leading-none font-black tracking-tighter text-slate-900/[0.035] dark:text-white/[0.035]">
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden" aria-hidden="true">
+        <span className="text-[24vw] lg:text-[240px] leading-none font-black tracking-tighter text-slate-900/[0.04] dark:text-white/[0.04]">
           KLIENT
         </span>
       </div>
