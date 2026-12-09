@@ -38,6 +38,11 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 - Six currencies, dark mode, and a layout that works down to phone width; dialogs become bottom sheets on phones
 - Keyboard friendly: focus stays inside dialogs, <kbd>Esc</kbd> closes them, skeleton screens while data loads
 
+**Plans and billing**
+- **Free** (3 clients, 3 projects) and **Pro** ($12/month, unlimited) plans, enforced by the API with a `402` that the app answers with an upgrade dialog
+- Stripe Checkout and the Stripe customer portal through Stripe's REST API, with a signature-checked webhook as the only thing that changes a plan
+- Pro extras: emailing invoices, weekly reminders for overdue invoices, and share pages without Klient branding
+
 **For the client**
 - A public project page with progress, tasks and files
 - **Approve** the project or **request changes**; the freelancer gets a notification
@@ -47,7 +52,11 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 - Rate limits on login, password reset, public pages and email sending
 - Login tokens that expire, and file downloads only for the owner or through a valid share link
 - A one-click demo workspace that resets every night
-- 27 feature tests, Pint code style, ESLint, and GitHub Actions for both apps
+- 39 feature tests (billing and webhooks included), Pint code style, ESLint, and GitHub Actions for both apps
+
+**Marketing site**
+- Landing page with a product tour of real screenshots and scroll-reveal animation that respects reduced motion
+- Pricing page with a plan comparison and FAQ, plus About, Contact, Privacy, Terms, Refund and Security pages
 
 | Dashboard | Kanban board |
 | --- | --- |
@@ -69,6 +78,38 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 | **Backend** | Laravel 12, Sanctum token auth, DomPDF, MySQL or PostgreSQL |
 | **Testing** | PHPUnit feature tests on in-memory SQLite, Laravel Pint, ESLint |
 | **Hosting** | Vercel for both apps (the API runs on the `vercel-php` runtime), Neon Postgres, Vercel Cron |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser["React app<br/>klient-app.vercel.app"] -- "REST + Bearer token" --> API["Laravel API<br/>klient-api.vercel.app"]
+    Client["Client's browser<br/>/p/:token"] -- "public share link" --> API
+    API --> DB[("Neon Postgres")]
+    API -- "Checkout / portal" --> Stripe["Stripe"]
+    Stripe -- "signed webhook" --> API
+    Cron["Vercel Cron<br/>daily"] -- "/api/cron/daily" --> API
+```
+
+```mermaid
+erDiagram
+    USER ||--o{ CLIENT : has
+    USER ||--o{ PROJECT : has
+    USER ||--o{ INVOICE : sends
+    CLIENT ||--o{ PROJECT : "work for"
+    CLIENT ||--o{ INVOICE : "billed to"
+    PROJECT ||--o{ TASK : contains
+    PROJECT ||--o{ ATTACHMENT : stores
+    INVOICE ||--o{ INVOICE_ITEM : lists
+```
+
+### Problems I solved on the way
+
+- **The API path disappeared on Vercel.** Laravel works out its base path from `SCRIPT_NAME`. With the entry file in `api/`, every `/api/...` route lost its prefix and returned 404, so `api/index.php` sets `SCRIPT_NAME` to `/index.php` before booting Laravel.
+- **Random 500s from the database cache.** Neon's pooled connection (PgBouncer in transaction mode) broke the rate limiter's cache transactions with `25P02 current transaction is aborted`. Switching to the direct connection fixed it.
+- **Slow requests.** The function ran in Mumbai while the database was in Virginia; pinning the function to `iad1` cut every query's round trip.
+- **No scheduler process.** Serverless has no `schedule:work`, so a secret-protected `/api/cron/daily` route runs the daily jobs and Vercel Cron calls it.
+- **Trusting payments.** The browser returning from Checkout proves nothing, so only Stripe's webhook, checked with an HMAC signature and a five-minute timestamp window, can switch a user to Pro.
 
 ## Repository layout
 
@@ -110,9 +151,19 @@ Set `DEMO_ENABLED=true` in `backend/.env` to show the "Try the demo" button. It 
 ## Tests
 
 ```bash
-cd backend && php artisan test        # 27 feature tests
+cd backend && php artisan test        # 39 feature tests
 cd frontend && npm run lint && npm run build
 ```
+
+## Payments (optional)
+
+Set these on the API to switch on Pro upgrades. Without them the app runs normally and the upgrade button explains that payments are not live yet.
+
+| Variable | Where to find it |
+| --- | --- |
+| `STRIPE_SECRET` | Stripe → Developers → API keys (`sk_...`) |
+| `STRIPE_PRICE_PRO` | The monthly price of your "Klient Pro" product (`price_...`) |
+| `STRIPE_WEBHOOK_SECRET` | Webhook endpoint `https://<api>/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.*` (`whsec_...`) |
 
 ## License
 
