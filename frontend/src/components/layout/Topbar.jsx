@@ -16,12 +16,15 @@ import {
   Search,
   AlertCircle,
   MessageSquare,
+  Sparkles,
+  CreditCard,
 } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import { useTheme } from '../../context/ThemeContext';
 import api from '../../api/axios';
-import { getCurrencySymbol } from '../../utils/currency';
+import { requestUpgrade } from '../../utils/errors';
 import CommandPalette from './CommandPalette';
+import CurrencyMenu from './CurrencyMenu';
 
 export default function Topbar({ title, onMenuClick }) {
   const { user, logout } = useAuth();
@@ -37,8 +40,6 @@ export default function Topbar({ title, onMenuClick }) {
   const notifRef = useRef(null);
   const location = useLocation();
 
-  const currencyCode = user?.currency || 'USD';
-  const currencySymbol = getCurrencySymbol(currencyCode);
 
   // Fetch Notifications
   useEffect(() => {
@@ -142,11 +143,10 @@ export default function Topbar({ title, onMenuClick }) {
         >
           <Search size={18} />
         </button>
-        {/* Currency Badge */}
-        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 text-xs font-bold border border-slate-200 dark:border-white/10">
-          <span className="text-violet-600 dark:text-violet-400">{currencySymbol}</span>
-          <span>{currencyCode}</span>
-        </span>
+        {/* Currency: click to switch */}
+        <div className="hidden sm:block">
+          <CurrencyMenu />
+        </div>
 
         {/* ===== WORKING NOTIFICATION BELL ===== */}
         <div className="relative" ref={notifRef}>
@@ -243,12 +243,27 @@ export default function Topbar({ title, onMenuClick }) {
                 <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{user?.name}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{user?.email}</p>
               </div>
-              <Link to="/settings" className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+              <Link to="/settings#profile" className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
                 <UserIcon size={16} /> Profile
+              </Link>
+              <Link to="/settings#billing" className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
+                <CreditCard size={16} /> Plan &amp; billing
+                <span className={`ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded ${user?.plan === 'pro' ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400'}`}>
+                  {user?.plan === 'pro' ? 'PRO' : 'FREE'}
+                </span>
               </Link>
               <Link to="/settings" className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
                 <SettingsIcon size={16} /> Settings
               </Link>
+              {user?.plan !== 'pro' && (
+                <button
+                  type="button"
+                  onClick={() => { setUserMenuOpen(false); requestUpgrade(); }}
+                  className="w-full flex items-center gap-2 px-4 py-2 text-sm font-bold text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-colors"
+                >
+                  <Sparkles size={16} /> Upgrade to Pro
+                </button>
+              )}
               <hr className="my-1 border-slate-100 dark:border-white/5" />
               <button onClick={logout} className="w-full flex items-center gap-2 px-4 py-2 text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors">
                 <LogOut size={16} /> Sign out

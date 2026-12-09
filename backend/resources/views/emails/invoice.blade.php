@@ -12,7 +12,11 @@
                 <p style="margin:0 0 4px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#6D28D9;font-weight:bold;">Invoice {{ $invoice->number }}</p>
                 <h1 style="margin:0 0 24px;font-size:22px;">Hi {{ $invoice->client->name }},</h1>
 
-                @if($personalMessage)
+                @if($isReminder)
+                    <p style="margin:0 0 20px;font-size:14px;line-height:1.6;">
+                        A friendly reminder that this invoice from {{ $invoice->user->name }} was due on {{ $invoice->due_date->format('M d, Y') }}. The PDF is attached again for convenience. If you have already paid, thank you, and please ignore this email.
+                    </p>
+                @elseif($personalMessage)
                     <p style="margin:0 0 20px;font-size:14px;line-height:1.6;white-space:pre-line;">{{ $personalMessage }}</p>
                 @else
                     <p style="margin:0 0 20px;font-size:14px;line-height:1.6;">

@@ -141,6 +141,8 @@ export default function PublicProject() {
   }
 
   const { project, tasks, files, owner } = data;
+  // Pro accounts show their own name here instead of Klient's.
+  const branded = data.show_branding !== false;
   const tasksArray = Array.isArray(tasks) ? tasks : [];
   const filesArray = Array.isArray(files) ? files : [];
   const doneCount = tasksArray.filter((t) => t.status === 'done').length;
@@ -151,17 +153,26 @@ export default function PublicProject() {
       {/* Top Bar */}
       <header className="border-b border-slate-200 dark:border-white/10 bg-white/80 dark:bg-[#09090B]/80 backdrop-blur-xl sticky top-0 z-20">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="relative">
-              <div className="absolute inset-0 bg-violet-600 blur-md opacity-30 group-hover:opacity-50 transition-opacity" />
-              <img src="/logo.svg" alt="Klient" className="w-8 h-8 rounded-lg relative z-10 border border-slate-200 dark:border-white/10" />
+          {branded ? (
+            <Link to="/" className="flex items-center gap-2.5 group">
+              <div className="relative">
+                <div className="absolute inset-0 bg-violet-600 blur-md opacity-30 group-hover:opacity-50 transition-opacity" />
+                <img src="/logo.svg" alt="Klient" className="w-8 h-8 rounded-lg relative z-10 border border-slate-200 dark:border-white/10" />
+              </div>
+              <span className="text-base font-bold tracking-tight">Klient</span>
+            </Link>
+          ) : (
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white text-sm font-bold shadow-md">
+                {owner?.name?.charAt(0).toUpperCase() || 'K'}
+              </div>
+              <span className="text-base font-bold tracking-tight">{owner?.name || 'Project portal'}</span>
             </div>
-            <span className="text-base font-bold tracking-tight">Klient</span>
-          </Link>
+          )}
 
-          <Link to="/register" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-violet-600 dark:hover:text-violet-400 transition-colors bg-slate-100 dark:bg-white/5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10">
+          {branded && <Link to="/register" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-violet-600 dark:hover:text-violet-400 transition-colors bg-slate-100 dark:bg-white/5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10">
             Powered by Klient <ArrowRight size={12} />
-          </Link>
+          </Link>}
         </div>
       </header>
 
@@ -464,11 +475,11 @@ export default function PublicProject() {
           )}
         </div>
 
-        {/* Footer CTA */}
-        <div className="text-center py-12 border-t border-slate-200 dark:border-white/10">
+        {/* Footer CTA (Free plan only) */}
+        {branded && <div className="text-center py-12 border-t border-slate-200 dark:border-white/10">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white dark:bg-white/5 border border-slate-200 dark:border-white/10 shadow-sm mb-4">
             <Sparkles size={14} className="text-violet-500" />
-            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Klient SaaS Platform</span>
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">Made with Klient</span>
           </div>
           <p className="text-base font-medium text-slate-500 dark:text-slate-400 mb-4">
             Want a portal like this for your clients?
@@ -480,7 +491,7 @@ export default function PublicProject() {
             Get started with Klient
             <ArrowRight size={16} className="ml-2 group-hover:translate-x-1 transition-transform" />
           </Link>
-        </div>
+        </div>}
       </main>
     </div>
   );

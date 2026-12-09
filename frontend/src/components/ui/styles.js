@@ -23,3 +23,7 @@ export const dangerButton =
 
 // Footer row for dialogs: stacked on phones, side by side from sm up.
 export const modalActions = 'flex flex-col-reverse sm:flex-row gap-3 pt-2';
+
+// Call to action for anything that leads to Pro.
+export const upgradeButton =
+  'inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-white rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 shadow-lg shadow-violet-600/25 transition-all disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/50';

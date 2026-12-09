@@ -22,6 +22,13 @@ class ClientController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->user()->hasReachedLimit('clients')) {
+            return $this->planLimitResponse(
+                'The Free plan includes '.$request->user()->limitFor('clients').' clients. Upgrade to Pro for unlimited clients.',
+                'clients'
+            );
+        }
+
         $client = $request->user()->clients()->create($this->validated($request));
 
         return response()->json($client, 201);

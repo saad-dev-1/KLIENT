@@ -57,6 +57,10 @@ export default {
           from: { opacity: '0', transform: 'scale(0.97) translateY(4px)' },
           to: { opacity: '1', transform: 'scale(1) translateY(0)' },
         },
+        marquee: {
+          from: { transform: 'translateX(0)' },
+          to: { transform: 'translateX(-50%)' },
+        },
         'sheet-up': {
           from: { opacity: '0.6', transform: 'translateY(100%)' },
           to: { opacity: '1', transform: 'translateY(0)' },

@@ -27,6 +27,13 @@ class ProjectController extends Controller
 
     public function store(Request $request)
     {
+        if ($request->user()->hasReachedLimit('projects')) {
+            return $this->planLimitResponse(
+                'The Free plan includes '.$request->user()->limitFor('projects').' projects. Upgrade to Pro for unlimited projects.',
+                'projects'
+            );
+        }
+
         $project = $request->user()->projects()->create($this->validated($request));
 
         return response()->json($project->load('client:id,name'), 201);

@@ -19,13 +19,16 @@ class InvoiceMail extends Mailable
     public function __construct(
         public Invoice $invoice,
         public ?string $personalMessage = null,
+        public bool $isReminder = false,
     ) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
             replyTo: [new Address($this->invoice->user->email, $this->invoice->user->name)],
-            subject: "Invoice {$this->invoice->number} from {$this->invoice->user->name}",
+            subject: $this->isReminder
+                ? "Reminder: invoice {$this->invoice->number} from {$this->invoice->user->name} is overdue"
+                : "Invoice {$this->invoice->number} from {$this->invoice->user->name}",
         );
     }
 

@@ -35,6 +35,9 @@ class DemoSeeder extends Seeder
                 'currency' => 'USD',
             ]);
 
+            // The demo shows everything Klient can do, so it is on Pro.
+            $user->forceFill(['plan' => 'pro', 'plan_status' => 'active'])->save();
+
             $clients = collect([
                 ['name' => 'Sarah Chen', 'company' => 'Brightleaf Studio', 'email' => 'sarah@brightleaf.example', 'phone' => '+1 415 555 0142', 'notes' => 'Prefers async updates by email. Invoices go to accounts@.'],
                 ['name' => 'Omar Siddiqui', 'company' => 'Northwind Logistics', 'email' => 'omar@northwind.example', 'phone' => '+44 20 7946 0958', 'notes' => 'Monthly retainer for dashboard maintenance.'],

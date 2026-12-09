@@ -12,7 +12,7 @@ class PublicController extends Controller
     public function showProject(string $token)
     {
         $project = $this->findShared($token)
-            ->load(['client:id,name,company', 'tasks' => fn ($q) => $q->orderBy('order'), 'user:id,name', 'attachments']);
+            ->load(['client:id,name,company', 'tasks' => fn ($q) => $q->orderBy('order'), 'user:id,name,plan', 'attachments']);
 
         return response()->json([
             'project' => [
@@ -38,6 +38,7 @@ class PublicController extends Controller
                 'url' => url("/api/attachments/{$file->id}/download"),
             ]),
             'owner' => ['name' => $project->user->name],
+            'show_branding' => ! $project->user->hasFeature('remove_branding'),
             'feedback' => $this->feedback($project),
         ]);
     }

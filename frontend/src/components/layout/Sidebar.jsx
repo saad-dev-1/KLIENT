@@ -1,4 +1,4 @@
-﻿import { NavLink } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -8,8 +8,10 @@ import {
   Settings,
   LogOut,
   X,
+  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
+import { requestUpgrade } from '../../utils/errors';
 
 const navItems = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
@@ -19,20 +21,10 @@ const navItems = [
   { to: '/invoices', icon: FileText, label: 'Invoices' },
 ];
 
-const CURRENCY_SYMBOLS = {
-  USD: '$',
-  PKR: 'Rs',
-  EUR: '€',
-  GBP: '£',
-  AED: 'AED',
-  INR: '₹',
-};
-
 export default function Sidebar({ isOpen, onClose }) {
   const { user, logout } = useAuth();
 
-  const currencyCode = user?.currency || 'USD';
-  const currencySymbol = CURRENCY_SYMBOLS[currencyCode] || '$';
+  const isPro = user?.plan === 'pro';
 
   return (
     <>
@@ -177,13 +169,27 @@ export default function Sidebar({ isOpen, onClose }) {
 
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                Currency
+                Plan
               </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white dark:bg-white/10 text-slate-700 dark:text-slate-300 text-[10px] font-bold border border-slate-200 dark:border-white/10">
-                <span>{currencySymbol}</span>
-                <span>{currencyCode}</span>
-              </span>
+              {isPro ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[10px] font-bold shadow-sm">
+                  <Sparkles size={10} aria-hidden="true" /> Pro
+                </span>
+              ) : (
+                <span className="px-2 py-0.5 rounded-md bg-white dark:bg-white/10 text-slate-700 dark:text-slate-300 text-[10px] font-bold border border-slate-200 dark:border-white/10">
+                  Free
+                </span>
+              )}
             </div>
+            {!isPro && (
+              <button
+                type="button"
+                onClick={() => { onClose?.(); requestUpgrade(); }}
+                className="mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 shadow-md shadow-violet-600/20 transition-all"
+              >
+                <Sparkles size={13} aria-hidden="true" /> Upgrade to Pro
+              </button>
+            )}
           </div>
 
           {/* Sign out */}

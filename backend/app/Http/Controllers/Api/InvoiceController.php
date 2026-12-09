@@ -150,6 +150,13 @@ class InvoiceController extends Controller
     {
         $this->authorize('update', $invoice);
 
+        if (! $request->user()->hasFeature('send_invoices')) {
+            return $this->planLimitResponse(
+                'Emailing invoices to clients is part of Pro. You can still download the PDF and send it yourself.',
+                'send_invoices'
+            );
+        }
+
         $validated = $request->validate([
             'message' => 'nullable|string|max:2000',
         ]);

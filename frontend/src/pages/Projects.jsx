@@ -17,7 +17,7 @@ import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import { projectsApi } from '../api/projects';
 import { clientsApi } from '../api/clients';
-import { getErrorMessage } from '../utils/errors';
+import { getErrorMessage, isPlanLimit } from '../utils/errors';
 import { ListSkeleton } from '../components/ui/Skeleton';
 
 const statusStyles = {
@@ -128,6 +128,11 @@ export default function Projects() {
       setEditingProject(null);
       setForm(emptyForm);
     } catch (err) {
+      // The upgrade dialog explains the plan limit.
+      if (isPlanLimit(err)) {
+        setIsModalOpen(false);
+        return;
+      }
       toast.error(getErrorMessage(err, 'Failed to save project'));
     } finally {
       setSubmitting(false);

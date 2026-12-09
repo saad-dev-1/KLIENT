@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import Modal from '../ui/Modal';
 import { inputClass, labelClass, primaryButton, secondaryButton } from '../ui/styles';
 import { invoicesApi } from '../../api/invoices';
-import { getErrorMessage } from '../../utils/errors';
+import { getErrorMessage, isPlanLimit } from '../../utils/errors';
 import { useCurrency } from '../../utils/currency';
 import { formatDate } from '../../utils/date';
 
@@ -29,6 +29,11 @@ export default function SendInvoiceModal({ invoice, onClose, onSent }) {
       setMessage('');
       onClose();
     } catch (err) {
+      // The upgrade dialog explains that emailing is part of Pro.
+      if (isPlanLimit(err)) {
+        onClose();
+        return;
+      }
       toast.error(getErrorMessage(err, 'Failed to send invoice'));
     } finally {
       setSending(false);

@@ -20,6 +20,11 @@ const Invoices = lazy(() => import('./pages/Invoices'));
 const InvoiceDetail = lazy(() => import('./pages/InvoiceDetail'));
 const Settings = lazy(() => import('./pages/Settings'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+const Pricing = lazy(() => import('./pages/Pricing'));
+const Contact = lazy(() => import('./pages/Contact'));
+const InfoPage = lazy(() => import('./pages/InfoPage'));
+
+const infoPages = ['privacy', 'terms', 'refunds', 'security', 'about'];
 
 const appRoutes = [
   { path: '/dashboard', title: 'Dashboard', element: <Dashboard /> },
@@ -51,6 +56,11 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/p/:token" element={<PublicProject />} />
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/contact" element={<Contact />} />
+        {infoPages.map((page) => (
+          <Route key={page} path={`/${page}`} element={<InfoPage page={page} />} />
+        ))}
 
         {appRoutes.map(({ path, title, element }) => (
           <Route key={path} element={<AppLayout title={title} />}>

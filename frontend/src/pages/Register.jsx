@@ -29,7 +29,8 @@ export default function Register() {
     try {
       await register(form);
       toast.success('Account created!');
-      navigate('/dashboard');
+      // Picked Pro on the pricing page: open the upgrade dialog next.
+      navigate(new URLSearchParams(window.location.search).get('plan') === 'pro' ? '/settings?upgrade=pro' : '/dashboard');
     } catch (err) {
       const errors = err.response?.data?.errors;
       const message = errors

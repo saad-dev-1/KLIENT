@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AttachmentController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\CronController;
 use App\Http\Controllers\Api\DashboardController;
@@ -31,10 +32,13 @@ Route::middleware('throttle:10,1')->group(function () {
 Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])
     ->middleware('throttle:3,1');
 
-// Client-facing share page
 // Daily jobs for hosts without a scheduler process (Vercel Cron).
 Route::get('/cron/daily', [CronController::class, 'daily'])->middleware('throttle:10,1');
 
+// Stripe calls this; it checks the Stripe-Signature header itself.
+Route::post('/stripe/webhook', [BillingController::class, 'webhook'])->middleware('throttle:120,1');
+
+// Client-facing share page
 Route::get('/public/projects/{token}', [PublicController::class, 'showProject'])
     ->middleware('throttle:60,1');
 Route::post('/public/projects/{token}/feedback', [PublicController::class, 'submitFeedback'])
@@ -54,6 +58,10 @@ Route::get('/attachments/{attachment}/download', [AttachmentController::class, '
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::get('/billing', [BillingController::class, 'show']);
+    Route::post('/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:10,1');
+    Route::post('/billing/portal', [BillingController::class, 'portal'])->middleware('throttle:10,1');
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
 

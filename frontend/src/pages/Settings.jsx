@@ -1,13 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { User, Lock, Loader2, Save, DollarSign } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/useAuth';
 import { settingsApi } from '../api/settings';
 import { getErrorMessage } from '../utils/errors';
 import { CURRENCIES } from '../utils/currency';
+import BillingSection from '../components/billing/BillingSection';
 
 export default function Settings() {
   const { user } = useAuth();
+  const { hash } = useLocation();
+
+  // Links like /settings#billing open the right section.
+  useEffect(() => {
+    if (!hash) return;
+    const el = document.getElementById(hash.slice(1));
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [hash]);
 
   return (
     <div className="max-w-3xl mx-auto font-sans">
@@ -16,14 +26,15 @@ export default function Settings() {
           Settings
         </h2>
         <p className="text-sm sm:text-base text-slate-500 dark:text-slate-400 font-medium">
-          Manage your account settings and preferences.
+          Manage your plan, profile and preferences.
         </p>
       </div>
 
       <div className="space-y-6">
-        <ProfileSection user={user} />
-        <CurrencySection user={user} />
-        <PasswordSection />
+        <section id="billing" className="scroll-mt-24"><BillingSection /></section>
+        <section id="profile" className="scroll-mt-24"><ProfileSection user={user} /></section>
+        <section id="currency" className="scroll-mt-24"><CurrencySection key={user?.currency} user={user} /></section>
+        <section id="password" className="scroll-mt-24"><PasswordSection /></section>
       </div>
     </div>
   );

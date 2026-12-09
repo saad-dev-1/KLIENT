@@ -30,6 +30,14 @@ api.interceptors.response.use(
         window.location.href = '/login?expired=1';
       }
     }
+    // The Free plan does not include this: offer the upgrade dialog.
+    if (error.response?.status === 402 && error.response.data?.code === 'plan_limit') {
+      window.dispatchEvent(
+        new CustomEvent('klient:upgrade', {
+          detail: { message: error.response.data.message, feature: error.response.data.feature },
+        })
+      );
+    }
     return Promise.reject(error);
   }
 );

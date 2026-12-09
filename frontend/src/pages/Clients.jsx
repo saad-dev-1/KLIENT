@@ -16,7 +16,7 @@ import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import { clientsApi } from '../api/clients';
-import { getErrorMessage } from '../utils/errors';
+import { getErrorMessage, isPlanLimit } from '../utils/errors';
 import { exportCsv } from '../utils/csv';
 import { useCurrency } from '../utils/currency';
 import { inputClass, labelClass, primaryButton, secondaryButton } from '../components/ui/styles';
@@ -115,6 +115,11 @@ export default function Clients() {
       setForm(emptyForm);
       setEditingClient(null);
     } catch (err) {
+      // The upgrade dialog explains the plan limit.
+      if (isPlanLimit(err)) {
+        setIsModalOpen(false);
+        return;
+      }
       const errors = err.response?.data?.errors;
       const message = errors ? Object.values(errors)[0][0] : getErrorMessage(err, 'Failed to save client');
       toast.error(message);

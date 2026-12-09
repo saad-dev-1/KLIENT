@@ -227,3 +227,54 @@
     color: rgb(100 116 139 / 0.8);
   }
 }
+
+/* Scroll reveal (see src/hooks/useReveal.js). The fill mode is "backwards",
+   so once the animation ends the element's own transforms (hover lifts and
+   so on) apply again. */
+[data-reveal] {
+  opacity: 0;
+}
+[data-reveal][data-revealed] {
+  opacity: 1;
+  animation: reveal-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+@keyframes reveal-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+  }
+  [data-reveal][data-revealed] {
+    animation: none;
+  }
+}
+
+/* Long-form text on the policy pages. */
+.prose-legal h2 {
+  @apply text-xl font-bold tracking-tight text-slate-900 dark:text-white mt-10 mb-3;
+}
+.prose-legal p,
+.prose-legal li {
+  @apply text-[15px] leading-7 text-slate-600 dark:text-slate-400;
+}
+.prose-legal p + p {
+  @apply mt-3;
+}
+.prose-legal ul {
+  @apply list-disc pl-5 space-y-1.5 mt-3;
+}
+.prose-legal a {
+  @apply font-semibold text-violet-600 dark:text-violet-400 hover:underline;
+}
+.prose-legal strong {
+  @apply font-bold text-slate-800 dark:text-slate-200;
+}

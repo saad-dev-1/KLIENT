@@ -4,6 +4,7 @@ import { useAuth } from '../../context/useAuth';
 import { useTheme } from '../../context/ThemeContext';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
+import UpgradeDialog from '../billing/UpgradeDialog';
 
 export default function AppLayout({ title }) {
   const { user, loading } = useAuth();
@@ -52,6 +53,7 @@ export default function AppLayout({ title }) {
           <Outlet />
         </main>
       </div>
+      <UpgradeDialog />
     </div>
   );
 }
