@@ -20,6 +20,7 @@ import { tasksApi } from '../api/tasks';
 import TaskBoard from '../components/tasks/TaskBoard';
 import { getErrorMessage } from '../utils/errors';
 import { formatDate } from '../utils/date';
+import { ListSkeleton } from '../components/ui/Skeleton';
 
 const statusIcon = { todo: Circle, doing: Clock, done: CheckCircle2 };
 const statusColor = { todo: 'text-slate-400', doing: 'text-amber-500', done: 'text-emerald-500' };
@@ -238,9 +239,7 @@ export default function Tasks() {
       )}
 
       {loading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 size={32} className="text-violet-500 animate-spin" />
-        </div>
+        <ListSkeleton rows={6} label="Loading tasks" />
       ) : view === 'board' && tasks.length > 0 ? (
         <TaskBoard
           tasks={tasks.filter((t) =>
@@ -340,7 +339,7 @@ export default function Tasks() {
         </div>
       )}
 
-      <Modal isOpen={isModalOpen} onClose={closeModal} title="Edit Task">
+      <Modal isOpen={isModalOpen} onClose={closeModal} title="Edit Task" description="Update the task, its status or due date." icon={Pencil}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Title *</label>

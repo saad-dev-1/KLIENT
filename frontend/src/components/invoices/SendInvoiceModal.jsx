@@ -36,7 +36,13 @@ export default function SendInvoiceModal({ invoice, onClose, onSent }) {
   };
 
   return (
-    <Modal isOpen={!!invoice} onClose={sending ? () => {} : onClose} title={`Send ${invoice?.number || 'invoice'}`}>
+    <Modal
+      isOpen={!!invoice}
+      onClose={sending ? () => {} : onClose}
+      title={`Send ${invoice?.number || 'invoice'}`}
+      description="Your client gets an email with the PDF attached."
+      icon={Mail}
+    >
       {!invoice?.client ? (
         <Notice>Pick a client for this invoice before sending it.</Notice>
       ) : !email ? (

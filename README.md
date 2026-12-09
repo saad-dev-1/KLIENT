@@ -18,7 +18,9 @@ Press **"Try the demo — no sign-up"** on the login page to open a workspace fu
 
 </div>
 
-![Klient dashboard](docs/screenshots/dashboard.png)
+![A 20-second tour of Klient: dashboard, search, invoices, sending an invoice, the Kanban board, a project, the client view and dark mode](docs/klient-demo.gif)
+
+<sub>Dashboard → <kbd>Ctrl</kbd>+<kbd>K</kbd> search → invoices → send by email → Kanban board → project → what the client sees → dark mode</sub>
 
 ## Why I built it
 
@@ -33,7 +35,8 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 - **Tasks**: a list view or a drag-and-drop Kanban board, with keyboard moves
 - **Invoices**: line items, discount and tax, PDF download, email to the client with the PDF attached, and automatic overdue status. Paid invoices are locked.
 - **Command palette** (`Ctrl/⌘ + K`) to jump to any client, project or invoice
-- Six currencies, dark mode, and a layout that works down to phone width
+- Six currencies, dark mode, and a layout that works down to phone width; dialogs become bottom sheets on phones
+- Keyboard friendly: focus stays inside dialogs, <kbd>Esc</kbd> closes them, skeleton screens while data loads
 
 **For the client**
 - A public project page with progress, tasks and files
@@ -44,11 +47,15 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 - Rate limits on login, password reset, public pages and email sending
 - Login tokens that expire, and file downloads only for the owner or through a valid share link
 - A one-click demo workspace that resets every night
-- 26 feature tests, Pint code style, ESLint, and GitHub Actions for both apps
+- 27 feature tests, Pint code style, ESLint, and GitHub Actions for both apps
 
-| Kanban board | Invoice |
+| Dashboard | Kanban board |
 | --- | --- |
-| ![Kanban board](docs/screenshots/tasks-board.png) | ![Invoice detail](docs/screenshots/invoice-detail.png) |
+| ![Dashboard](docs/screenshots/dashboard.png) | ![Kanban board](docs/screenshots/tasks-board.png) |
+
+| Invoice | New invoice, with live totals |
+| --- | --- |
+| ![Invoice detail](docs/screenshots/invoice-detail.png) | ![New invoice dialog](docs/screenshots/new-invoice-dialog.png) |
 
 | Client's shared view | Dark mode | Mobile |
 | --- | --- | --- |
@@ -103,7 +110,7 @@ Set `DEMO_ENABLED=true` in `backend/.env` to show the "Try the demo" button. It 
 ## Tests
 
 ```bash
-cd backend && php artisan test        # 26 feature tests
+cd backend && php artisan test        # 27 feature tests
 cd frontend && npm run lint && npm run build
 ```
 

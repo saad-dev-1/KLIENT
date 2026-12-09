@@ -10,6 +10,7 @@ import {
   Mail,
   Building2,
   FileSpreadsheet,
+  UserPlus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
@@ -19,6 +20,7 @@ import { getErrorMessage } from '../utils/errors';
 import { exportCsv } from '../utils/csv';
 import { useCurrency } from '../utils/currency';
 import { inputClass, labelClass, primaryButton, secondaryButton } from '../components/ui/styles';
+import { ListSkeleton } from '../components/ui/Skeleton';
 
 const emptyForm = { name: '', email: '', company: '', phone: '', notes: '' };
 
@@ -172,9 +174,7 @@ export default function Clients() {
 
       {/* Loading */}
       {loading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 size={32} className="text-violet-500 animate-spin" />
-        </div>
+        <ListSkeleton rows={6} label="Loading clients" />
       ) : filteredClients.length === 0 ? (
         <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl py-20 text-center shadow-sm">
           <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 flex items-center justify-center mx-auto mb-4">
@@ -240,6 +240,8 @@ export default function Clients() {
           setForm(emptyForm);
         }}
         title={editingClient ? 'Edit Client' : 'New Client'}
+        description={editingClient ? 'Update their contact details and notes.' : 'Add someone you work with. Only the name is required.'}
+        icon={editingClient ? Pencil : UserPlus}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

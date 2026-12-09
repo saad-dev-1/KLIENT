@@ -17,12 +17,14 @@ createRoot(document.getElementById('root')).render(
             <App />
             <Toaster
               position="bottom-right"
+              gutter={10}
+              containerStyle={{ bottom: 20, right: 20 }}
               toastOptions={{
-                style: {
-                  background: '#18181B',
-                  color: '#FAFAFA',
-                  border: '1px solid #27272A',
-                },
+                duration: 3500,
+                className:
+                  '!rounded-xl !px-4 !py-3 !text-sm !font-semibold !max-w-sm !bg-white !text-slate-800 !border !border-slate-200 !shadow-xl !shadow-slate-900/10 dark:!bg-[#18181B] dark:!text-slate-100 dark:!border-white/10 dark:!shadow-black/40',
+                success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
+                error: { iconTheme: { primary: '#f43f5e', secondary: '#fff' }, duration: 5000 },
               }}
             />
           </AuthProvider>

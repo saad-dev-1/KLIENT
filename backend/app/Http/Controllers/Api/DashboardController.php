@@ -35,8 +35,16 @@ class DashboardController extends Controller
         })->values();
 
         $thisMonth = $chart->last()['value'];
-        $lastMonth = $chart[$chart->count() - 2]['value'];
-        $change = $lastMonth > 0 ? round(($thisMonth - $lastMonth) / $lastMonth * 100) : null;
+
+        // Compare month-to-date with the same days of last month, so early in a
+        // month the badge is not comparing a few days against a whole month.
+        $now = Carbon::now();
+        $lastMonthStart = $now->copy()->startOfMonth()->subMonth();
+        $lastMonthToDate = round((float) $paid
+            ->filter(fn ($i) => $i->paid_at
+                && $i->paid_at->betweenIncluded($lastMonthStart, $lastMonthStart->copy()->addDays($now->day - 1)->endOfDay()->min($lastMonthStart->copy()->endOfMonth())))
+            ->sum('total'), 2);
+        $change = $lastMonthToDate > 0 ? round(($thisMonth - $lastMonthToDate) / $lastMonthToDate * 100) : null;
 
         $taskQuery = Task::whereHas('project', fn ($q) => $q->where('user_id', $user->id));
 

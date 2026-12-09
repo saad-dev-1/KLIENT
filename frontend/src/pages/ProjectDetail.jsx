@@ -23,6 +23,7 @@ import {
   Download,
   X,
   Upload,
+  ListPlus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
@@ -628,7 +629,7 @@ export default function ProjectDetail() {
       {/* ========== MODALS ========== */}
 
       {/* Edit Project Modal */}
-      <Modal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} title="Edit Project">
+      <Modal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} title="Edit Project" description="Change the details, status or deadline." icon={Pencil}>
         <form onSubmit={handleEditSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Project Name *</label>
@@ -674,7 +675,7 @@ export default function ProjectDetail() {
       </Modal>
 
       {/* Share Modal */}
-      <Modal isOpen={showShare} onClose={() => setShowShare(false)} title="Share Project">
+      <Modal isOpen={showShare} onClose={() => setShowShare(false)} title="Share with your client" description="Anyone with this link can see progress, tasks and files, and approve the work. No account needed." icon={Share2}>
         <div className="space-y-4">
           <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Share this link with your client so they can view the project progress and give feedback.</p>
           <div className="flex items-center gap-2 p-2 bg-slate-50 dark:bg-white/5 rounded-xl border border-slate-200 dark:border-white/10">
@@ -689,7 +690,7 @@ export default function ProjectDetail() {
       </Modal>
 
       {/* Task Modal */}
-      <Modal isOpen={isTaskOpen} onClose={() => { setIsTaskOpen(false); setEditingTask(null); setTaskForm(emptyTaskForm); }} title={editingTask ? 'Edit Task' : 'Add Task'}>
+      <Modal isOpen={isTaskOpen} onClose={() => { setIsTaskOpen(false); setEditingTask(null); setTaskForm(emptyTaskForm); }} title={editingTask ? 'Edit Task' : 'Add Task'} description={editingTask ? 'Update the task, its status or due date.' : 'Break the project into a step you can tick off.'} icon={editingTask ? Pencil : ListPlus}>
         <form onSubmit={handleTaskSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Title *</label>

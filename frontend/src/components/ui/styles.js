@@ -17,3 +17,9 @@ export const cardClass =
 
 export const iconButton =
   'p-2 rounded-lg text-slate-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/40';
+
+export const dangerButton =
+  'inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-rose-600 rounded-xl hover:bg-rose-700 transition-all shadow-md shadow-rose-600/20 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40';
+
+// Footer row for dialogs: stacked on phones, side by side from sm up.
+export const modalActions = 'flex flex-col-reverse sm:flex-row gap-3 pt-2';

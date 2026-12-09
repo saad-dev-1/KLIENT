@@ -27,6 +27,7 @@ import StatusBadge from '../components/ui/StatusBadge';
 import { cardClass, primaryButton, secondaryButton } from '../components/ui/styles';
 import { useCurrency } from '../utils/currency';
 import { formatDate, daysUntil } from '../utils/date';
+import { DashboardSkeleton } from '../components/ui/Skeleton';
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -57,9 +58,7 @@ export default function Dashboard() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-[60vh]" role="status" aria-label="Loading dashboard">
-        <Loader2 size={32} className="text-violet-500 animate-spin" />
-      </div>
+      <DashboardSkeleton />
     );
   }
 
@@ -118,7 +117,7 @@ export default function Dashboard() {
             </div>
             {stats.revenue_change !== null && stats.revenue_change !== undefined && (
               <span
-                title="This month compared with last month"
+                title="This month so far, compared with the same days last month"
                 className={`text-xs font-bold px-2 py-1 rounded-md flex items-center gap-1 border ${
                   stats.revenue_change >= 0
                     ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border-emerald-100 dark:border-emerald-500/20'

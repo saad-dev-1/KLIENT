@@ -125,7 +125,11 @@ export default function CommandPalette({ open, onClose }) {
         </div>
 
         <ul id="command-results" ref={listRef} role="listbox" className="max-h-[50vh] overflow-y-auto p-2">
-          {results.length === 0 && <li className="px-3 py-10 text-center text-sm text-slate-500">No results for “{query}”</li>}
+          {results.length === 0 && (
+            <li className="px-3 py-10 text-center text-sm text-slate-500">
+              {records === null ? 'Searching your clients, projects and invoices…' : <>No results for “{query}”</>}
+            </li>
+          )}
           {results.map((item, index) => {
             const header = index === 0 || results[index - 1].group !== item.group ? item.group : null;
             const Icon = item.icon;

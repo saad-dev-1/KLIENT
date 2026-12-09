@@ -24,6 +24,7 @@ import { useCurrency } from '../utils/currency';
 import { getErrorMessage } from '../utils/errors';
 import { formatDate, toInputDate } from '../utils/date';
 import { exportCsv } from '../utils/csv';
+import { ListSkeleton } from '../components/ui/Skeleton';
 
 const emptyItem = { description: '', quantity: 1, rate: '' };
 
@@ -318,9 +319,7 @@ export default function Invoices() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 size={32} className="text-violet-500 animate-spin" />
-        </div>
+        <ListSkeleton rows={6} label="Loading invoices" />
       ) : filtered.length === 0 ? (
         <div className={`${cardClass} py-20 text-center`}>
           <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 flex items-center justify-center mx-auto mb-4">
@@ -379,7 +378,14 @@ export default function Invoices() {
 
       <SendInvoiceModal invoice={sendTarget} onClose={() => setSendTarget(null)} onSent={replaceInvoice} />
 
-      <Modal isOpen={isModalOpen} onClose={closeModal} title={editingInvoice ? `Edit ${editingInvoice.number}` : 'New Invoice'} size="lg">
+      <Modal
+        isOpen={isModalOpen}
+        onClose={closeModal}
+        title={editingInvoice ? `Edit ${editingInvoice.number}` : 'New Invoice'}
+        description={editingInvoice ? 'Change the line items, dates or notes.' : 'Add line items; totals, discount and tax update as you type.'}
+        icon={FileText}
+        size="lg"
+      >
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">

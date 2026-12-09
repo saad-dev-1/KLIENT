@@ -220,3 +220,10 @@
     @apply border-t border-border-subtle;
   }
 }
+/* Placeholders should read as hints, not as values the user already typed. */
+@layer base {
+  .dark input::placeholder,
+  .dark textarea::placeholder {
+    color: rgb(100 116 139 / 0.8);
+  }
+}

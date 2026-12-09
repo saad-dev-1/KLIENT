@@ -10,6 +10,7 @@ import {
   Users,
   Calendar,
   ArrowRight,
+  FolderPlus,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
@@ -17,6 +18,7 @@ import ConfirmModal from '../components/ui/ConfirmModal';
 import { projectsApi } from '../api/projects';
 import { clientsApi } from '../api/clients';
 import { getErrorMessage } from '../utils/errors';
+import { ListSkeleton } from '../components/ui/Skeleton';
 
 const statusStyles = {
   active: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-500/10 dark:text-violet-400 dark:border-violet-500/20',
@@ -182,9 +184,7 @@ export default function Projects() {
 
       {/* Projects Grid */}
       {loading ? (
-        <div className="flex justify-center py-20">
-          <Loader2 size={32} className="text-violet-500 animate-spin" />
-        </div>
+        <ListSkeleton rows={6} label="Loading projects" />
       ) : filtered.length === 0 ? (
         <div className="bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl py-20 text-center shadow-sm">
           <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 flex items-center justify-center mx-auto mb-4">
@@ -239,6 +239,8 @@ export default function Projects() {
           setForm(emptyForm);
         }}
         title={editingProject ? 'Edit Project' : 'New Project'}
+        description={editingProject ? 'Change the details, status or deadline.' : 'Set up the work, link a client and pick a deadline.'}
+        icon={editingProject ? Pencil : FolderPlus}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
