@@ -8,10 +8,9 @@
 | limits, and Business puts the freelancer's own brand and payment details
 | on invoices and share pages.
 |
-| Prices are shown in Pakistani rupees for now. A paid plan can be bought
-| only when the payment provider has a price for it (STRIPE_PRICE_PRO,
-| STRIPE_PRICE_BUSINESS); until then the upgrade button explains that
-| payments are not switched on yet.
+| Prices are in Pakistani rupees. A paid plan can be bought only when it
+| has a Safepay plan ID (SAFEPAY_PLAN_PRO, SAFEPAY_PLAN_BUSINESS); until
+| then the upgrade button explains that payments are not switched on yet.
 */
 
 return [
@@ -65,14 +64,21 @@ return [
 
     'currency' => env('BILLING_CURRENCY', 'pkr'),
 
-    'stripe' => [
-        'secret' => env('STRIPE_SECRET'),
-        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
-        'prices' => [
-            'pro' => env('STRIPE_PRICE_PRO'),
-            'business' => env('STRIPE_PRICE_BUSINESS'),
+    /*
+    | Safepay (Pakistan) runs the subscriptions: hosted checkout for a plan,
+    | and a signed webhook that is the only thing allowed to change a plan.
+    | SAFEPAY_ENV is "sandbox" while testing and "production" when live.
+    */
+    'safepay' => [
+        'env' => env('SAFEPAY_ENV', 'sandbox'),
+        'public_key' => env('SAFEPAY_PUBLIC_KEY'),
+        'secret' => env('SAFEPAY_SECRET_KEY'),
+        'webhook_secret' => env('SAFEPAY_WEBHOOK_SECRET'),
+        // Klient plan => Safepay plan ID (plan_...). The one place plans are mapped.
+        'plans' => [
+            'pro' => env('SAFEPAY_PLAN_PRO'),
+            'business' => env('SAFEPAY_PLAN_BUSINESS'),
         ],
-        // How old a webhook signature may be before it is refused.
-        'tolerance' => 300,
+        'checkout_path' => env('SAFEPAY_CHECKOUT_PATH', '/checkout/subscribe'),
     ],
 ];

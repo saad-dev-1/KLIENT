@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CreditCard, ExternalLink, Loader2, Sparkles } from 'lucide-react';
+import { CreditCard, Loader2, Sparkles, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { billingApi } from '../../api/billing';
 import { useAuth } from '../../context/useAuth';
@@ -9,6 +9,7 @@ import { formatDate } from '../../utils/date';
 import { formatPrice, isPaidPlan, nextPlan, planById } from '../../utils/plans';
 import { secondaryButton, upgradeButton } from '../ui/styles';
 import { Skeleton } from '../ui/Skeleton';
+import ConfirmModal from '../ui/ConfirmModal';
 import { useBillingActions } from './useBillingActions';
 
 function UsageBar({ label, used, limit }) {
@@ -47,7 +48,14 @@ export default function BillingSection() {
   const { updateUser } = useAuth();
   const [billing, setBilling] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
-  const { busy, manage } = useBillingActions();
+  const { busy, cancel } = useBillingActions();
+  const [confirmCancel, setConfirmCancel] = useState(false);
+
+  const handleCancel = async () => {
+    const res = await cancel();
+    setConfirmCancel(false);
+    if (res) load();
+  };
 
   const load = useCallback(async () => {
     try {
@@ -63,7 +71,7 @@ export default function BillingSection() {
     load();
   }, [load]);
 
-  // Coming back from Stripe Checkout. Stripe's webhook switches the plan on,
+  // Coming back from Safepay checkout. Safepay's webhook switches the plan on,
   // usually within a second or two, so look again shortly.
   useEffect(() => {
     // Chose a paid plan on the pricing page before signing up.
@@ -140,14 +148,16 @@ export default function BillingSection() {
                 {billing.is_demo
                   ? 'The demo account has every feature switched on.'
                   : isPro
-                    ? billing.renews_at
+                    ? billing.status === 'canceled' && billing.renews_at
+                      ? `Cancelled · your plan stays on until ${formatDate(billing.renews_at)}`
+                      : billing.renews_at
                       ? `${formatPrice(plan.price)}/month · renews on ${formatDate(billing.renews_at)}`
                       : `${formatPrice(plan.price)}/month`
                     : `Upgrade from ${formatPrice(planById('pro').price)}/month to remove every limit.`}
               </p>
               {billing.status === 'past_due' && (
                 <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 mt-2">
-                  Your last payment did not go through. Update your card to keep your plan.
+                  Your last payment did not go through. Safepay will try again; check your card or wallet balance to keep your plan.
                 </p>
               )}
             </div>
@@ -155,10 +165,10 @@ export default function BillingSection() {
             {!billing.is_demo && (
               <div className="flex-shrink-0">
                 <div className="flex flex-wrap gap-2">
-                  {isPro && billing.can_manage && (
-                    <button type="button" onClick={manage} disabled={!!busy} className={secondaryButton}>
-                      {busy === 'portal' ? <Loader2 size={16} className="animate-spin" /> : <ExternalLink size={16} />}
-                      Manage subscription
+                  {billing.can_cancel && (
+                    <button type="button" onClick={() => setConfirmCancel(true)} disabled={!!busy} className={secondaryButton}>
+                      <XCircle size={16} />
+                      Cancel subscription
                     </button>
                   )}
                   {upgradeTo && (
@@ -179,11 +189,24 @@ export default function BillingSection() {
 
           {!billing.payments_enabled && !isPro && (
             <p className="text-xs font-medium text-slate-400 dark:text-slate-500">
-              Online payments are being set up. The upgrade button will open a secure checkout once they are live.
+              Online payments are being set up. The upgrade button will open Safepay's secure checkout once they are live.
             </p>
           )}
         </div>
       )}
+      <ConfirmModal
+        isOpen={confirmCancel}
+        onClose={() => setConfirmCancel(false)}
+        onConfirm={handleCancel}
+        title={`Cancel Klient ${plan.name}?`}
+        description={billing?.renews_at
+          ? `You will not be charged again. Your plan stays on until ${formatDate(billing.renews_at)}, then your account moves to Free. Nothing is deleted.`
+          : 'You will not be charged again and your account moves to Free. Nothing is deleted.'}
+        confirmText="Cancel subscription"
+        cancelText="Keep my plan"
+        loading={busy === 'cancel'}
+        variant="danger"
+      />
     </div>
   );
 }

@@ -8,6 +8,9 @@ Schedule::command('invoices:mark-overdue')->dailyAt('00:10');
 // Remind clients about overdue invoices (Pro), at most once a week each.
 Schedule::command('invoices:send-reminders')->dailyAt('09:00');
 
+// Cancelled plans end when the period already paid for is over.
+Schedule::command('billing:expire')->dailyAt('00:20');
+
 // Remove expired API tokens.
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
 

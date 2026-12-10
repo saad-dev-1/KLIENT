@@ -36,7 +36,7 @@ Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'
 Route::get('/cron/daily', [CronController::class, 'daily'])->middleware('throttle:10,1');
 
 // Stripe calls this; it checks the Stripe-Signature header itself.
-Route::post('/stripe/webhook', [BillingController::class, 'webhook'])->middleware('throttle:120,1');
+Route::post('/safepay/webhook', [BillingController::class, 'webhook'])->middleware('throttle:120,1');
 
 // Client-facing share page
 Route::get('/public/projects/{token}', [PublicController::class, 'showProject'])
@@ -61,7 +61,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     Route::get('/billing', [BillingController::class, 'show']);
     Route::post('/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:10,1');
-    Route::post('/billing/portal', [BillingController::class, 'portal'])->middleware('throttle:10,1');
+    Route::post('/billing/cancel', [BillingController::class, 'cancel'])->middleware('throttle:10,1');
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
 

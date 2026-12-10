@@ -4,28 +4,37 @@ import { billingApi } from '../../api/billing';
 import { getErrorMessage } from '../../utils/errors';
 
 /**
- * Sends the browser to the payment provider's checkout or customer portal.
- * Card details are entered on the provider's page, never in Klient.
+ * Sends the browser to Safepay's hosted checkout. Card and wallet details
+ * are entered on Safepay's page, never in Klient.
  */
 export function useBillingActions() {
   const [busy, setBusy] = useState(null);
 
-  const go = async (action, plan) => {
-    setBusy(action);
+  const upgrade = async (plan = 'pro') => {
+    setBusy('checkout');
     try {
-      const { url } = await (action === 'portal' ? billingApi.portal() : billingApi.checkout(plan));
+      const { url } = await billingApi.checkout(plan);
       window.location.assign(url);
     } catch (err) {
-      // Already paying: switching plans happens in the customer portal.
-      if (err?.response?.data?.code === 'use_portal') return go('portal');
       toast.error(getErrorMessage(err, 'Could not open the payment page. Please try again.'));
       setBusy(null);
     }
   };
 
-  return {
-    busy,
-    upgrade: (plan = 'pro') => go('checkout', plan),
-    manage: () => go('portal'),
+  /** Resolves to the API's answer, or null if it failed. */
+  const cancel = async () => {
+    setBusy('cancel');
+    try {
+      const res = await billingApi.cancel();
+      toast.success(res.message);
+      return res;
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Could not cancel right now. Please try again.'));
+      return null;
+    } finally {
+      setBusy(null);
+    }
   };
+
+  return { busy, upgrade, cancel };
 }

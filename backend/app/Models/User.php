@@ -30,6 +30,8 @@ class User extends Authenticatable
         'remember_token',
         'stripe_customer_id',
         'stripe_subscription_id',
+        'safepay_subscription_id',
+        'billing_reference',
     ];
 
     protected function casts(): array

@@ -97,7 +97,7 @@ export default function UpgradeDialog() {
         </button>
       </div>
       <p className="mt-4 text-center text-xs font-medium text-slate-400 dark:text-slate-500">
-        Secure checkout. Klient never sees your card details.
+        Secure checkout by Safepay. Klient never sees your card details.
       </p>
     </Modal>
   );

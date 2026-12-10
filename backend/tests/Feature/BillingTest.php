@@ -16,26 +16,30 @@ class BillingTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function enableStripe(): void
+    private function enableSafepay(): void
     {
         config([
-            'billing.stripe.secret' => 'sk_test_123',
-            'billing.stripe.prices.pro' => 'price_123',
-            'billing.stripe.prices.business' => 'price_biz',
-            'billing.stripe.webhook_secret' => 'whsec_123',
+            'billing.safepay.env' => 'sandbox',
+            'billing.safepay.secret' => 'sfpy_secret_test',
+            'billing.safepay.webhook_secret' => 'whsec_test',
+            'billing.safepay.plans.pro' => 'plan_pro',
+            'billing.safepay.plans.business' => 'plan_biz',
         ]);
     }
 
-    private function postWebhook(array $event, ?string $secret = 'whsec_123', ?int $time = null)
+    private function postWebhook(array $event, string $secret = 'whsec_test')
     {
         $payload = json_encode($event);
-        $time ??= time();
-        $signature = hash_hmac('sha256', $time.'.'.$payload, $secret);
 
-        return $this->call('POST', '/api/stripe/webhook', [], [], [], [
+        return $this->call('POST', '/api/safepay/webhook', [], [], [], [
             'CONTENT_TYPE' => 'application/json',
-            'HTTP_STRIPE_SIGNATURE' => "t={$time},v1={$signature}",
+            'HTTP_X_SFPY_SIGNATURE' => hash_hmac('sha512', $payload, $secret),
         ], $payload);
+    }
+
+    private function subscriptionEvent(string $type, array $data): array
+    {
+        return ['token' => 'evt_1', 'version' => '2.0.0', 'type' => $type, 'data' => $data];
     }
 
     public function test_new_users_start_on_the_free_plan(): void
@@ -103,85 +107,153 @@ class BillingTest extends TestCase
         $this->postJson('/api/billing/checkout')->assertStatus(503);
     }
 
-    public function test_checkout_returns_the_stripe_url(): void
+    public function test_checkout_returns_the_safepay_url_for_the_chosen_plan(): void
     {
-        $this->enableStripe();
-        Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['url' => 'https://checkout.stripe.com/c/pay/cs_test'])]);
+        $this->enableSafepay();
+        Http::fake(['sandbox.api.getsafepay.com/client/passport/v1/token' => Http::response(['data' => 'tok_abc'])]);
         Sanctum::actingAs($user = User::factory()->create());
 
-        $this->postJson('/api/billing/checkout')
-            ->assertOk()
-            ->assertJsonPath('url', 'https://checkout.stripe.com/c/pay/cs_test');
+        $url = $this->postJson('/api/billing/checkout', ['plan' => 'business'])->assertOk()->json('url');
 
-        Http::assertSent(fn ($request) => $request['mode'] === 'subscription'
-            && $request['client_reference_id'] === (string) $user->id
-            && $request['line_items'][0]['price'] === 'price_123'
-            && $request->hasHeader('Authorization', 'Bearer sk_test_123'));
+        parse_str(parse_url($url, PHP_URL_QUERY), $query);
+        $this->assertStringStartsWith('https://sandbox.api.getsafepay.com/checkout/subscribe?', $url);
+        $this->assertSame('plan_biz', $query['plan_id']);
+        $this->assertSame('tok_abc', $query['auth_token']);
+        $this->assertSame('sandbox', $query['env']);
+
+        $user->refresh();
+        $this->assertSame($user->billing_reference, $query['reference']);
+        $this->assertSame('business', $user->pending_plan);
+
+        Http::assertSent(fn ($request) => $request->hasHeader('X-SFPY-MERCHANT-SECRET', 'sfpy_secret_test'));
+    }
+
+    public function test_checkout_refuses_the_same_or_a_lower_plan(): void
+    {
+        $this->enableSafepay();
+        Sanctum::actingAs(User::factory()->business()->create());
+
+        $this->postJson('/api/billing/checkout', ['plan' => 'pro'])->assertStatus(409);
+        $this->postJson('/api/billing/checkout', ['plan' => 'business'])->assertStatus(409);
+        $this->postJson('/api/billing/checkout', ['plan' => 'free'])->assertStatus(422);
     }
 
     public function test_webhook_rejects_a_bad_signature(): void
     {
-        $this->enableStripe();
+        $this->enableSafepay();
         $user = User::factory()->create();
+        $user->forceFill(['billing_reference' => 'ref_1', 'pending_plan' => 'pro'])->save();
 
-        $this->postWebhook(['type' => 'checkout.session.completed', 'data' => ['object' => [
-            'client_reference_id' => (string) $user->id, 'mode' => 'subscription',
-        ]]], 'whsec_wrong')->assertStatus(400);
-
-        $this->postWebhook(['type' => 'checkout.session.completed', 'data' => ['object' => []]], 'whsec_123', time() - 3600)
+        $this->postWebhook($this->subscriptionEvent('subscription.payment.succeeded', ['reference' => 'ref_1']), 'wrong')
             ->assertStatus(400);
 
         $this->assertSame('free', $user->fresh()->plan);
     }
 
-    public function test_completed_checkout_upgrades_the_user(): void
+    public function test_successful_payment_switches_the_plan_on(): void
     {
-        $this->enableStripe();
+        $this->enableSafepay();
         $user = User::factory()->create();
+        $user->forceFill(['billing_reference' => 'ref_1', 'pending_plan' => 'pro'])->save();
+        $periodEnd = now()->addMonth()->startOfSecond();
 
-        $this->postWebhook(['type' => 'checkout.session.completed', 'data' => ['object' => [
-            'client_reference_id' => (string) $user->id,
-            'mode' => 'subscription',
-            'customer' => 'cus_123',
-            'subscription' => 'sub_123',
-        ]]])->assertOk();
+        $this->postWebhook($this->subscriptionEvent('subscription.payment.succeeded', [
+            'id' => 'sub_1', 'reference' => 'ref_1', 'plan_id' => 'plan_biz', 'status' => 'ACTIVE',
+            'current_period_end_date' => ['seconds' => $periodEnd->timestamp, 'nanos' => 0],
+        ]))->assertOk();
+
+        $user->refresh();
+        $this->assertSame('business', $user->plan);
+        $this->assertSame('active', $user->plan_status);
+        $this->assertSame('sub_1', $user->safepay_subscription_id);
+        $this->assertTrue($user->plan_renews_at->equalTo($periodEnd));
+        $this->assertNull($user->billing_reference);
+        $this->assertArrayNotHasKey('safepay_subscription_id', $user->toArray());
+    }
+
+    public function test_webhook_finds_the_user_by_email_when_there_is_no_reference(): void
+    {
+        $this->enableSafepay();
+        $user = User::factory()->create(['email' => 'ali@example.com']);
+        $user->forceFill(['billing_reference' => 'ref_x', 'pending_plan' => 'pro'])->save();
+
+        $this->postWebhook($this->subscriptionEvent('subscription.created', [
+            'id' => 'sub_2', 'plan_id' => 'plan_pro', 'status' => 'ACTIVE', 'customer_email' => 'ALI@example.com',
+        ]))->assertOk();
+
+        $this->assertSame('pro', $user->fresh()->plan);
+    }
+
+    public function test_failed_payment_marks_the_plan_past_due(): void
+    {
+        $this->enableSafepay();
+        $user = User::factory()->pro()->create();
+        $user->forceFill(['safepay_subscription_id' => 'sub_1'])->save();
+
+        $this->postWebhook($this->subscriptionEvent('subscription.payment.failed', ['id' => 'sub_1', 'status' => 'ACTIVE']))->assertOk();
 
         $user->refresh();
         $this->assertSame('pro', $user->plan);
-        $this->assertSame('cus_123', $user->stripe_customer_id);
-        $this->assertArrayNotHasKey('stripe_customer_id', $user->toArray());
+        $this->assertSame('past_due', $user->plan_status);
     }
 
-    public function test_cancelled_subscription_moves_the_user_back_to_free(): void
+    public function test_unpaid_or_ended_subscription_moves_back_to_free(): void
     {
-        $this->enableStripe();
+        $this->enableSafepay();
         $user = User::factory()->pro()->create();
-        $user->forceFill(['stripe_customer_id' => 'cus_123', 'stripe_subscription_id' => 'sub_123'])->save();
+        $user->forceFill(['safepay_subscription_id' => 'sub_1', 'plan_renews_at' => now()->addWeek()])->save();
 
-        $this->postWebhook(['type' => 'customer.subscription.deleted', 'data' => ['object' => [
-            'id' => 'sub_123', 'customer' => 'cus_123', 'status' => 'canceled',
-        ]]])->assertOk();
+        $this->postWebhook($this->subscriptionEvent('subscription.unpaid', ['id' => 'sub_1', 'status' => 'UNPAID']))->assertOk();
 
         $user->refresh();
         $this->assertSame('free', $user->plan);
-        $this->assertNull($user->stripe_subscription_id);
+        $this->assertNull($user->safepay_subscription_id);
     }
 
-    public function test_subscription_update_records_the_renewal_date(): void
+    public function test_events_for_an_old_subscription_are_ignored(): void
     {
-        $this->enableStripe();
-        $user = User::factory()->create();
-        $user->forceFill(['stripe_customer_id' => 'cus_123'])->save();
-        $renews = now()->addMonth()->startOfSecond();
+        $this->enableSafepay();
+        $user = User::factory()->business()->create();
+        $user->forceFill(['safepay_subscription_id' => 'sub_new'])->save();
 
-        $this->postWebhook(['type' => 'customer.subscription.updated', 'data' => ['object' => [
-            'id' => 'sub_123', 'customer' => 'cus_123', 'status' => 'active',
-            'items' => ['data' => [['current_period_end' => $renews->timestamp]]],
-        ]]])->assertOk();
+        $this->postWebhook($this->subscriptionEvent('subscription.ended', ['id' => 'sub_old', 'customer_email' => $user->email]))->assertOk();
 
-        $user->refresh();
-        $this->assertTrue($user->isPro());
-        $this->assertTrue($user->plan_renews_at->equalTo($renews));
+        $this->assertSame('business', $user->fresh()->plan);
+    }
+
+    public function test_switching_plans_cancels_the_old_subscription(): void
+    {
+        $this->enableSafepay();
+        Http::fake(['sandbox.api.getsafepay.com/client/subscriptions/v1/sub_old/cancel' => Http::response(['data' => []])]);
+        $user = User::factory()->pro()->create();
+        $user->forceFill(['safepay_subscription_id' => 'sub_old', 'billing_reference' => 'ref_up', 'pending_plan' => 'business'])->save();
+
+        $this->postWebhook($this->subscriptionEvent('subscription.payment.succeeded', [
+            'id' => 'sub_new', 'reference' => 'ref_up', 'plan_id' => 'plan_biz', 'status' => 'ACTIVE',
+        ]))->assertOk();
+
+        $this->assertSame('business', $user->fresh()->plan);
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/client/subscriptions/v1/sub_old/cancel'));
+    }
+
+    public function test_cancelling_keeps_the_plan_until_the_paid_period_ends(): void
+    {
+        $this->enableSafepay();
+        Http::fake(['sandbox.api.getsafepay.com/client/subscriptions/v1/sub_1/cancel' => Http::response(['data' => []])]);
+        $user = User::factory()->pro()->create();
+        $user->forceFill(['safepay_subscription_id' => 'sub_1', 'plan_renews_at' => now()->addDays(10)])->save();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/billing/cancel')->assertOk()->assertJsonPath('plan', 'pro');
+        $this->assertSame('canceled', $user->fresh()->plan_status);
+
+        // The cancel webhook that follows does not end it early either.
+        $this->postWebhook($this->subscriptionEvent('subscription.canceled', ['id' => 'sub_1', 'status' => 'CANCELED']))->assertOk();
+        $this->assertSame('pro', $user->fresh()->plan);
+
+        $this->travel(11)->days();
+        $this->artisan('billing:expire')->assertSuccessful();
+        $this->assertSame('free', $user->fresh()->plan);
     }
 
     public function test_reminders_go_to_overdue_invoices_of_pro_users_once_a_week(): void
@@ -203,67 +275,6 @@ class BillingTest extends TestCase
 
         Mail::assertSentCount(1);
         $this->assertNotNull($proInvoice->fresh()->reminded_at);
-    }
-
-    public function test_checkout_for_business_uses_its_price(): void
-    {
-        $this->enableStripe();
-        Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['url' => 'https://checkout.stripe.com/c/pay/cs_biz'])]);
-        Sanctum::actingAs(User::factory()->create());
-
-        $this->postJson('/api/billing/checkout', ['plan' => 'business'])->assertOk();
-
-        Http::assertSent(fn ($request) => $request['line_items'][0]['price'] === 'price_biz'
-            && $request['metadata']['plan'] === 'business');
-    }
-
-    public function test_checkout_refuses_the_same_or_a_lower_plan(): void
-    {
-        $this->enableStripe();
-        Sanctum::actingAs(User::factory()->business()->create());
-
-        $this->postJson('/api/billing/checkout', ['plan' => 'pro'])->assertStatus(409);
-        $this->postJson('/api/billing/checkout', ['plan' => 'business'])->assertStatus(409);
-        $this->postJson('/api/billing/checkout', ['plan' => 'free'])->assertStatus(422);
-    }
-
-    public function test_paid_users_switch_plans_in_the_portal(): void
-    {
-        $this->enableStripe();
-        $user = User::factory()->pro()->create();
-        $user->forceFill(['stripe_customer_id' => 'cus_1', 'stripe_subscription_id' => 'sub_1'])->save();
-        Sanctum::actingAs($user);
-
-        $this->postJson('/api/billing/checkout', ['plan' => 'business'])
-            ->assertStatus(409)
-            ->assertJsonPath('code', 'use_portal');
-    }
-
-    public function test_subscription_price_decides_the_plan(): void
-    {
-        $this->enableStripe();
-        $user = User::factory()->pro()->create();
-        $user->forceFill(['stripe_customer_id' => 'cus_9'])->save();
-
-        $this->postWebhook(['type' => 'customer.subscription.updated', 'data' => ['object' => [
-            'id' => 'sub_9', 'customer' => 'cus_9', 'status' => 'active',
-            'items' => ['data' => [['price' => ['id' => 'price_biz'], 'current_period_end' => now()->addMonth()->timestamp]]],
-        ]]])->assertOk();
-
-        $this->assertSame('business', $user->fresh()->plan);
-    }
-
-    public function test_completed_business_checkout_sets_business(): void
-    {
-        $this->enableStripe();
-        $user = User::factory()->create();
-
-        $this->postWebhook(['type' => 'checkout.session.completed', 'data' => ['object' => [
-            'client_reference_id' => (string) $user->id, 'mode' => 'subscription',
-            'customer' => 'cus_b', 'subscription' => 'sub_b', 'metadata' => ['plan' => 'business'],
-        ]]])->assertOk();
-
-        $this->assertSame('business', $user->fresh()->plan);
     }
 
     public function test_branding_needs_the_business_plan(): void

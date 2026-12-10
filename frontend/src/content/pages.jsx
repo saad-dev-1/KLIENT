@@ -22,7 +22,7 @@ export const PAGES = {
         <ul>
           <li><strong>Account details:</strong> your name, email address and a securely hashed password.</li>
           <li><strong>Your work:</strong> the clients, projects, tasks, files and invoices you add.</li>
-          <li><strong>Billing:</strong> if you subscribe to a paid plan, our payment provider (currently Stripe) processes the payment. We store only your Stripe customer and subscription IDs, never card numbers.</li>
+          <li><strong>Billing:</strong> if you subscribe to a paid plan, Safepay processes the payment. We store only your Safepay subscription ID, never card or wallet details.</li>
           <li><strong>Technical logs:</strong> basic request logs used to keep the service secure and working.</li>
         </ul>
         <h2>How we use it</h2>
@@ -30,7 +30,7 @@ export const PAGES = {
         <h2>Your clients</h2>
         <p>You decide what your clients see. Share pages show only the project you shared, and you can turn a link off at any time. Client contact details you enter are used only to send the emails you choose to send.</p>
         <h2>Service providers</h2>
-        <p>Klient runs on Vercel (hosting) and Neon (database). Payments go through Stripe. Each processes data only to provide its service to us.</p>
+        <p>Klient runs on Vercel (hosting) and Neon (database). Payments go through Safepay. Each processes data only to provide its service to us.</p>
         <h2>Cookies and storage</h2>
         <p>Klient keeps your sign-in token and theme choice in your browser&apos;s local storage. We do not use tracking or advertising cookies.</p>
         <h2>Keeping and deleting data</h2>
@@ -104,7 +104,7 @@ export const PAGES = {
           <li>Share links use long random tokens and can be switched off at any time.</li>
         </ul>
         <h2>Payments</h2>
-        <p>Card details are entered on Stripe&apos;s checkout page and never reach Klient&apos;s servers. Stripe webhooks are verified with a signature before they can change a subscription.</p>
+        <p>Card and wallet details are entered on Safepay&apos;s checkout page and never reach Klient&apos;s servers. Safepay webhooks are verified with an HMAC-SHA512 signature before they can change a subscription.</p>
         <h2>Code</h2>
         <p>Klient&apos;s <a href={REPO_URL} target="_blank" rel="noreferrer">source code</a> is public and covered by automated tests that run on every change.</p>
         <h2>Reporting a problem</h2>

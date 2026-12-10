@@ -39,9 +39,10 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 - Keyboard friendly: focus stays inside dialogs, <kbd>Esc</kbd> closes them, skeleton screens while data loads
 
 **Plans and billing**
-- **Free** (3 clients, 3 projects) and **Pro** ($12/month, unlimited) plans, enforced by the API with a `402` that the app answers with an upgrade dialog
-- Stripe Checkout and the Stripe customer portal through Stripe's REST API, with a signature-checked webhook as the only thing that changes a plan
+- **Free** (3 clients, 3 projects), **Pro** (Rs 1,499/month, unlimited) and **Business** (Rs 3,999/month) plans, enforced by the API with a `402` that the app answers with an upgrade dialog
+- Subscriptions through Safepay's hosted checkout (Pakistan), with an HMAC-SHA512 signed webhook as the only thing that changes a plan; cancelling keeps the plan until the paid period ends
 - Pro extras: emailing invoices, weekly reminders for overdue invoices, and share pages without Klient branding
+- Business extras: your business name, brand colour and payment details on invoice PDFs and share pages
 
 **For the client**
 - A public project page with progress, tasks and files
@@ -86,8 +87,8 @@ flowchart LR
     Browser["React app<br/>klient-app.vercel.app"] -- "REST + Bearer token" --> API["Laravel API<br/>klient-api.vercel.app"]
     Client["Client's browser<br/>/p/:token"] -- "public share link" --> API
     API --> DB[("Neon Postgres")]
-    API -- "Checkout / portal" --> Stripe["Stripe"]
-    Stripe -- "signed webhook" --> API
+    API -- "Hosted checkout" --> Safepay["Safepay"]
+    Safepay -- "signed webhook" --> API
     Cron["Vercel Cron<br/>daily"] -- "/api/cron/daily" --> API
 ```
 
@@ -109,7 +110,7 @@ erDiagram
 - **Random 500s from the database cache.** Neon's pooled connection (PgBouncer in transaction mode) broke the rate limiter's cache transactions with `25P02 current transaction is aborted`. Switching to the direct connection fixed it.
 - **Slow requests.** The function ran in Mumbai while the database was in Virginia; pinning the function to `iad1` cut every query's round trip.
 - **No scheduler process.** Serverless has no `schedule:work`, so a secret-protected `/api/cron/daily` route runs the daily jobs and Vercel Cron calls it.
-- **Trusting payments.** The browser returning from Checkout proves nothing, so only Stripe's webhook, checked with an HMAC signature and a five-minute timestamp window, can switch a user to Pro.
+- **Trusting payments.** The browser returning from Checkout proves nothing, so only Safepay's webhook, checked with an HMAC-SHA512 signature, can switch a plan on. Each checkout carries our own reference so the webhook can find the right user.
 
 ## Repository layout
 
@@ -157,13 +158,15 @@ cd frontend && npm run lint && npm run build
 
 ## Payments (optional)
 
-Set these on the API to switch on Pro upgrades. Without them the app runs normally and the upgrade button explains that payments are not live yet.
+Set these on the API to switch on paid plans. Without them the app runs normally and the upgrade button explains that payments are not live yet.
 
 | Variable | Where to find it |
 | --- | --- |
-| `STRIPE_SECRET` | Stripe → Developers → API keys (`sk_...`) |
-| `STRIPE_PRICE_PRO` | The monthly price of your "Klient Pro" product (`price_...`) |
-| `STRIPE_WEBHOOK_SECRET` | Webhook endpoint `https://<api>/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.*` (`whsec_...`) |
+| `SAFEPAY_ENV` | `sandbox` while testing, `production` when live |
+| `SAFEPAY_PUBLIC_KEY` | Safepay dashboard → Developers → API (`sec_...`) |
+| `SAFEPAY_SECRET_KEY` | Same page, the secret key |
+| `SAFEPAY_WEBHOOK_SECRET` | Developers → Endpoints → your endpoint `https://<api>/api/safepay/webhook` → shared secret |
+| `SAFEPAY_PLAN_PRO` / `SAFEPAY_PLAN_BUSINESS` | Subscriptions → Plans (`plan_...`) |
 
 ## License
 
