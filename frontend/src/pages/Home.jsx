@@ -13,7 +13,9 @@ import {
   MessageSquare,
   Moon,
   PlayCircle,
+  ShieldCheck,
   Sun,
+  Wallet,
 } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { useTheme } from '../context/ThemeContext';
@@ -73,6 +75,31 @@ const FEATURES = [
   { icon: Mail, title: 'Email and reminders', text: 'Send invoices by email. Klient reminds clients politely when a payment is overdue.' },
   { icon: FolderKanban, title: 'Projects and Kanban', text: 'Deadlines, progress and a drag-and-drop board for every project.' },
   { icon: Bell, title: 'Nothing slips', text: 'Notifications, quick search (Ctrl K) and a dashboard that shows what needs you today.' },
+];
+
+/** A small "live" card from the app, floating beside the hero on wide screens. */
+function FloatingCard({ icon: Icon, tone, title, text, className = '', delay = '0s' }) {
+  return (
+    <div
+      className={`absolute hidden xl:flex items-center gap-3 pl-3 pr-4 py-3 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/90 dark:bg-[#18181B]/90 backdrop-blur-xl shadow-[0_20px_50px_-20px_rgba(76,29,149,0.35)] animate-float motion-reduce:animate-none ${className}`}
+      style={{ animationDelay: delay }}
+      aria-hidden="true"
+    >
+      <span className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${tone}`}>
+        <Icon size={17} />
+      </span>
+      <span className="text-left">
+        <span className="block text-[13px] font-bold text-slate-900 dark:text-white whitespace-nowrap">{title}</span>
+        <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">{text}</span>
+      </span>
+    </div>
+  );
+}
+
+const TRUST = [
+  { icon: Link2, label: 'Clients need no account' },
+  { icon: Wallet, label: 'PKR, USD and 4 more currencies' },
+  { icon: ShieldCheck, label: 'Secure checkout by Safepay' },
 ];
 
 const eyebrow = 'text-sm font-bold uppercase tracking-widest text-violet-600 dark:text-violet-400 mb-3';
@@ -176,7 +203,39 @@ export default function Home() {
 
       <main className="relative z-10">
         {/* Hero */}
-        <section className="pt-32 lg:pt-40 px-4 sm:px-6">
+        <section className="relative pt-28 lg:pt-32 px-4 sm:px-6">
+          <div className="relative max-w-6xl mx-auto">
+            <FloatingCard
+              icon={CheckCircle2}
+              tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"
+              title="Invoice INV-0042 paid"
+              text="Rs 45,000 · just now"
+              className="left-0 top-52 -rotate-2"
+            />
+            <FloatingCard
+              icon={MessageSquare}
+              tone="bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400"
+              title="Sarah approved the design"
+              text="Brightleaf website · 2 min ago"
+              className="right-0 top-48 rotate-2"
+              delay="1.5s"
+            />
+            <FloatingCard
+              icon={Bell}
+              tone="bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400"
+              title="Reminder sent"
+              text="Overdue invoice · Omar S."
+              className="right-12 top-[21rem] -rotate-1"
+              delay="3s"
+            />
+            <FloatingCard
+              icon={FolderKanban}
+              tone="bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400"
+              title="3 tasks due today"
+              text="Pulse Fitness launch"
+              className="left-14 top-[22rem] rotate-1"
+              delay="4.5s"
+            />
           <div className="max-w-4xl mx-auto text-center">
             <div data-reveal className="inline-flex items-center gap-2 px-3 py-1.5 mb-6 rounded-full border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 backdrop-blur-md text-[13px] font-semibold text-slate-600 dark:text-slate-300 shadow-sm">
               <span className="relative flex h-2 w-2">
@@ -215,13 +274,22 @@ export default function Home() {
                 {demoLoading ? 'Opening the demo…' : 'Try the live demo'}
               </button>
             </div>
-            <p data-reveal style={{ '--reveal-delay': '300ms' }} className="mt-4 text-xs font-semibold text-slate-400 dark:text-slate-500">
+            <ul data-reveal style={{ '--reveal-delay': '300ms' }} className="mt-7 flex flex-wrap items-center justify-center gap-2">
+              {TRUST.map(({ icon: Icon, label }) => (
+                <li key={label} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-white/5 backdrop-blur-md text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <Icon size={13} className="text-violet-600 dark:text-violet-400" aria-hidden="true" /> {label}
+                </li>
+              ))}
+            </ul>
+            <p data-reveal style={{ '--reveal-delay': '340ms' }} className="mt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">
               Free plan forever · No credit card · The demo needs no sign-up
             </p>
           </div>
+          </div>
 
-          <div data-reveal style={{ '--reveal-delay': '380ms' }} className="max-w-6xl mx-auto mt-14 lg:mt-20">
-            <BrowserFrame url="klient-app.vercel.app/dashboard">
+          <div data-reveal style={{ '--reveal-delay': '380ms' }} className="relative max-w-6xl mx-auto mt-12 lg:mt-14 [perspective:2000px]">
+            <div className="absolute -inset-x-10 -top-10 bottom-1/3 rounded-[3rem] bg-gradient-to-b from-violet-500/20 via-indigo-500/10 to-transparent blur-3xl pointer-events-none" aria-hidden="true" />
+            <BrowserFrame url="klient-app.vercel.app/dashboard" className="relative lg:[transform:rotateX(6deg)] origin-top transition-transform duration-700 hover:[transform:rotateX(0deg)]">
               <Screenshot name="dashboard" alt="The Klient dashboard: revenue, active projects, overdue invoices and recent activity" eager />
             </BrowserFrame>
           </div>

@@ -53,6 +53,7 @@ export default {
       },
       keyframes: {
         'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
+        float: { '0%, 100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-10px)' } },
         'scale-in': {
           from: { opacity: '0', transform: 'scale(0.97) translateY(4px)' },
           to: { opacity: '1', transform: 'scale(1) translateY(0)' },
@@ -68,6 +69,7 @@ export default {
       },
       animation: {
         'fade-in': 'fade-in 150ms ease-out',
+        float: 'float 6s ease-in-out infinite',
         'scale-in': 'scale-in 200ms cubic-bezier(0.16, 1, 0.3, 1)',
         'sheet-up': 'sheet-up 320ms cubic-bezier(0.16, 1, 0.3, 1)',
       },
