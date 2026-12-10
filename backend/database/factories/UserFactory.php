@@ -48,6 +48,14 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function business(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'plan' => 'business',
+            'plan_status' => 'active',
+        ]);
+    }
+
     public function unverified(): static
     {
         return $this->state(fn (array $attributes) => [

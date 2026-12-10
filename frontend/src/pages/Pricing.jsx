@@ -2,24 +2,28 @@ import { Check, Minus } from 'lucide-react';
 import MarketingShell from '../components/marketing/MarketingShell';
 import PricingPlans from '../components/marketing/PricingPlans';
 import { useReveal } from '../hooks/useReveal';
-import { PRO_PRICE } from '../utils/plans';
+import { formatPrice, planById } from '../utils/plans';
 
 const ROWS = [
-  ['Clients', '3', 'Unlimited'],
-  ['Projects', '3', 'Unlimited'],
-  ['Tasks, Kanban board and files', true, true],
-  ['Invoices with tax, discounts and PDF', true, true],
-  ['Six currencies', true, true],
-  ['Client share pages with approvals', true, true],
-  ['Email invoices to clients', false, true],
-  ['Automatic overdue reminders', false, true],
-  ['Share pages without Klient branding', false, true],
+  ['Clients', '3', 'Unlimited', 'Unlimited'],
+  ['Projects', '3', 'Unlimited', 'Unlimited'],
+  ['Tasks, Kanban board and files', true, true, true],
+  ['Invoices with tax, discounts and PDF', true, true, true],
+  ['Six currencies', true, true, true],
+  ['Client share pages with approvals', true, true, true],
+  ['Email invoices to clients', false, true, true],
+  ['Automatic overdue reminders', false, true, true],
+  ['Share pages without Klient branding', false, true, true],
+  ['Your business name and colour on invoices', false, false, true],
+  ['Your brand on client share pages', false, false, true],
+  ['Payment details on every invoice', false, false, true],
+  ['Priority email support', false, false, true],
 ];
 
 const FAQ = [
   ['Is the Free plan really free?', 'Yes. Free has no time limit and needs no card. It suits freelancers with a few clients, and trying Klient with real work.'],
-  ['How do payments work?', `Pro is $${PRO_PRICE} a month, billed through Stripe. You pay on Stripe's secure checkout page; Klient never sees or stores your card details.`],
-  ['Can I cancel any time?', 'Yes. Open Settings, then Plan & billing, then Manage subscription. You keep Pro until the end of the month you paid for, then move back to Free.'],
+  ['How do payments work?', `Pro is ${formatPrice(planById('pro').price)} and Business is ${formatPrice(planById('business').price)} a month. You pay on a secure checkout page; Klient never sees or stores your card details.`],
+  ['Can I cancel any time?', 'Yes. Open Settings, then Plan & billing, then Manage subscription. You keep your plan until the end of the month you paid for, then move back to Free.'],
   ['What happens to my data if I go back to Free?', 'Nothing is deleted. You can still open and edit everything; you just cannot add clients or projects past the Free limits.'],
   ['Do my clients need an account?', 'No. Clients open the project link in any browser. They can follow progress, download files and approve the work without signing up.'],
   ['Do you offer refunds?', 'If something went wrong, contact us within 14 days of a payment and we will make it right. See the refund policy for details.'],
@@ -41,7 +45,7 @@ export default function Pricing() {
           <p className="text-sm font-bold uppercase tracking-widest text-violet-600 dark:text-violet-400 mb-3">Pricing</p>
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4">Simple, honest pricing</h1>
           <p className="text-lg font-medium text-slate-500 dark:text-slate-400">
-            Start on Free. Move to Pro when Klient is running your client work.
+            Start on Free. Move to Pro when Klient runs your client work, or Business when clients should see your brand.
           </p>
         </div>
         <PricingPlans />
@@ -57,14 +61,16 @@ export default function Pricing() {
                   <th scope="col" className="text-left font-bold px-5 py-4">Feature</th>
                   <th scope="col" className="w-32 font-bold px-5 py-4">Free</th>
                   <th scope="col" className="w-32 font-bold px-5 py-4 text-violet-600 dark:text-violet-400">Pro</th>
+                  <th scope="col" className="w-32 font-bold px-5 py-4 text-amber-600 dark:text-amber-400">Business</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-white/5">
-                {ROWS.map(([label, free, pro]) => (
+                {ROWS.map(([label, free, pro, business]) => (
                   <tr key={label}>
                     <th scope="row" className="text-left font-medium text-slate-700 dark:text-slate-300 px-5 py-3.5">{label}</th>
                     <td className="text-center px-5 py-3.5"><Cell value={free} /></td>
                     <td className="text-center px-5 py-3.5"><Cell value={pro} /></td>
+                    <td className="text-center px-5 py-3.5"><Cell value={business} /></td>
                   </tr>
                 ))}
               </tbody>

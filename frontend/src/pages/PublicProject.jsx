@@ -141,8 +141,11 @@ export default function PublicProject() {
   }
 
   const { project, tasks, files, owner } = data;
-  // Pro accounts show their own name here instead of Klient's.
+  // Pro accounts show their own name here instead of Klient's; Business
+  // accounts also pick the name and colour.
   const branded = data.show_branding !== false;
+  const brand = data.brand;
+  const brandName = brand?.name || owner?.name;
   const tasksArray = Array.isArray(tasks) ? tasks : [];
   const filesArray = Array.isArray(files) ? files : [];
   const doneCount = tasksArray.filter((t) => t.status === 'done').length;
@@ -163,10 +166,13 @@ export default function PublicProject() {
             </Link>
           ) : (
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white text-sm font-bold shadow-md">
-                {owner?.name?.charAt(0).toUpperCase() || 'K'}
+              <div
+                className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center text-white text-sm font-bold shadow-md"
+                style={brand ? { background: brand.color } : undefined}
+              >
+                {brandName?.charAt(0).toUpperCase() || 'K'}
               </div>
-              <span className="text-base font-bold tracking-tight">{owner?.name || 'Project portal'}</span>
+              <span className="text-base font-bold tracking-tight">{brandName || 'Project portal'}</span>
             </div>
           )}
 

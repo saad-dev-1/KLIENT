@@ -12,7 +12,7 @@ class PublicController extends Controller
     public function showProject(string $token)
     {
         $project = $this->findShared($token)
-            ->load(['client:id,name,company', 'tasks' => fn ($q) => $q->orderBy('order'), 'user:id,name,plan', 'attachments']);
+            ->load(['client:id,name,company', 'tasks' => fn ($q) => $q->orderBy('order'), 'user:id,name,plan,business_name,brand_color', 'attachments']);
 
         return response()->json([
             'project' => [
@@ -39,6 +39,10 @@ class PublicController extends Controller
             ]),
             'owner' => ['name' => $project->user->name],
             'show_branding' => ! $project->user->hasFeature('remove_branding'),
+            // Business plan: the freelancer's own name and colour on the page.
+            'brand' => ($brand = $project->user->brand())
+                ? ['name' => $brand['name'], 'color' => $brand['color']]
+                : null,
             'feedback' => $this->feedback($project),
         ]);
     }

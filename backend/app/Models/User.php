@@ -16,6 +16,9 @@ class User extends Authenticatable
         'email',
         'password',
         'currency',
+        'business_name',
+        'brand_color',
+        'payment_details',
     ];
 
     protected $attributes = [
@@ -42,13 +45,44 @@ class User extends Authenticatable
     |--------------------------------------------------------------------------
     | Plan helpers
     |--------------------------------------------------------------------------
-    | The plan is never mass assignable: only the Stripe webhook (and the demo
+    | The plan is never mass assignable: only the payment webhook (and the demo
     | seeder) change it, with forceFill.
     */
 
+    /** True on any paid plan (Pro or Business). */
     public function isPro(): bool
     {
-        return $this->plan === 'pro';
+        return $this->isPaid();
+    }
+
+    public function isPaid(): bool
+    {
+        return ($this->plan ?: 'free') !== 'free';
+    }
+
+    /** Where a plan sits in config('billing.order'); unknown plans rank as Free. */
+    public static function planRank(?string $plan): int
+    {
+        $rank = array_search($plan ?: 'free', config('billing.order'), true);
+
+        return $rank === false ? 0 : $rank;
+    }
+
+    /**
+     * The brand shown on this user's invoices and share pages, or null when
+     * the plan does not include custom branding.
+     */
+    public function brand(): ?array
+    {
+        if (! $this->hasFeature('custom_branding')) {
+            return null;
+        }
+
+        return [
+            'name' => $this->business_name ?: $this->name,
+            'color' => $this->brand_color ?: '#6D28D9',
+            'payment_details' => $this->payment_details,
+        ];
     }
 
     public function planConfig(): array

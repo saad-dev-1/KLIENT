@@ -20,7 +20,8 @@ class BillingTest extends TestCase
     {
         config([
             'billing.stripe.secret' => 'sk_test_123',
-            'billing.stripe.price_pro' => 'price_123',
+            'billing.stripe.prices.pro' => 'price_123',
+            'billing.stripe.prices.business' => 'price_biz',
             'billing.stripe.webhook_secret' => 'whsec_123',
         ]);
     }
@@ -202,5 +203,110 @@ class BillingTest extends TestCase
 
         Mail::assertSentCount(1);
         $this->assertNotNull($proInvoice->fresh()->reminded_at);
+    }
+
+    public function test_checkout_for_business_uses_its_price(): void
+    {
+        $this->enableStripe();
+        Http::fake(['api.stripe.com/v1/checkout/sessions' => Http::response(['url' => 'https://checkout.stripe.com/c/pay/cs_biz'])]);
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->postJson('/api/billing/checkout', ['plan' => 'business'])->assertOk();
+
+        Http::assertSent(fn ($request) => $request['line_items'][0]['price'] === 'price_biz'
+            && $request['metadata']['plan'] === 'business');
+    }
+
+    public function test_checkout_refuses_the_same_or_a_lower_plan(): void
+    {
+        $this->enableStripe();
+        Sanctum::actingAs(User::factory()->business()->create());
+
+        $this->postJson('/api/billing/checkout', ['plan' => 'pro'])->assertStatus(409);
+        $this->postJson('/api/billing/checkout', ['plan' => 'business'])->assertStatus(409);
+        $this->postJson('/api/billing/checkout', ['plan' => 'free'])->assertStatus(422);
+    }
+
+    public function test_paid_users_switch_plans_in_the_portal(): void
+    {
+        $this->enableStripe();
+        $user = User::factory()->pro()->create();
+        $user->forceFill(['stripe_customer_id' => 'cus_1', 'stripe_subscription_id' => 'sub_1'])->save();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/billing/checkout', ['plan' => 'business'])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'use_portal');
+    }
+
+    public function test_subscription_price_decides_the_plan(): void
+    {
+        $this->enableStripe();
+        $user = User::factory()->pro()->create();
+        $user->forceFill(['stripe_customer_id' => 'cus_9'])->save();
+
+        $this->postWebhook(['type' => 'customer.subscription.updated', 'data' => ['object' => [
+            'id' => 'sub_9', 'customer' => 'cus_9', 'status' => 'active',
+            'items' => ['data' => [['price' => ['id' => 'price_biz'], 'current_period_end' => now()->addMonth()->timestamp]]],
+        ]]])->assertOk();
+
+        $this->assertSame('business', $user->fresh()->plan);
+    }
+
+    public function test_completed_business_checkout_sets_business(): void
+    {
+        $this->enableStripe();
+        $user = User::factory()->create();
+
+        $this->postWebhook(['type' => 'checkout.session.completed', 'data' => ['object' => [
+            'client_reference_id' => (string) $user->id, 'mode' => 'subscription',
+            'customer' => 'cus_b', 'subscription' => 'sub_b', 'metadata' => ['plan' => 'business'],
+        ]]])->assertOk();
+
+        $this->assertSame('business', $user->fresh()->plan);
+    }
+
+    public function test_branding_needs_the_business_plan(): void
+    {
+        Sanctum::actingAs(User::factory()->pro()->create());
+
+        $this->putJson('/api/settings/branding', ['business_name' => 'Acme'])
+            ->assertStatus(402)
+            ->assertJsonPath('feature', 'custom_branding');
+    }
+
+    public function test_business_users_save_their_branding(): void
+    {
+        Sanctum::actingAs($user = User::factory()->business()->create());
+
+        $this->putJson('/api/settings/branding', ['brand_color' => 'red'])->assertStatus(422);
+
+        $this->putJson('/api/settings/branding', [
+            'business_name' => 'Acme Studio',
+            'brand_color' => '#0EA5E9',
+            'payment_details' => 'JazzCash 0300 0000000',
+        ])->assertOk()->assertJsonPath('user.business_name', 'Acme Studio');
+
+        $this->assertSame('#0EA5E9', $user->fresh()->brand()['color']);
+    }
+
+    public function test_share_page_and_invoice_pdf_carry_the_brand(): void
+    {
+        $user = User::factory()->business()->create();
+        $user->update(['business_name' => 'Acme Studio', 'brand_color' => '#0EA5E9', 'payment_details' => 'JazzCash 0300 1234567']);
+        $client = Client::factory()->for($user)->create();
+        $project = Project::factory()->for($user)->for($client)->create(['is_public' => true, 'share_token' => str_repeat('a', 40)]);
+
+        $this->getJson('/api/public/projects/'.str_repeat('a', 40))
+            ->assertOk()
+            ->assertJsonPath('brand.name', 'Acme Studio')
+            ->assertJsonPath('brand.color', '#0EA5E9')
+            ->assertJsonMissingPath('brand.payment_details');
+
+        $html = view('invoice-klient', ['invoice' => Invoice::factory()->for($user)->for($client)->create()->load('user', 'client', 'items')])->render();
+        $this->assertStringContainsString('Acme Studio', $html);
+        $this->assertStringContainsString('#0EA5E9', $html);
+        $this->assertStringContainsString('JazzCash 0300 1234567', $html);
+        $this->assertStringNotContainsString('Generated by', $html);
     }
 }

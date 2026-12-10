@@ -21,7 +21,7 @@ class BillingController extends Controller
 {
     private const STRIPE_API = 'https://api.stripe.com/v1';
 
-    /** Subscription states that keep Pro switched on. */
+    /** Subscription states that keep a paid plan switched on. */
     private const ACTIVE_STATES = ['active', 'trialing', 'past_due'];
 
     public function show(Request $request)
@@ -38,8 +38,9 @@ class BillingController extends Controller
             ],
             'features' => $user->planConfig()['features'],
             'plans' => collect(config('billing.plans'))
-                ->map(fn ($plan, $key) => ['id' => $key] + $plan)
+                ->map(fn ($plan, $key) => ['id' => $key] + $plan + ['purchasable' => $this->priceFor($key) !== null])
                 ->values(),
+            'currency' => config('billing.currency'),
             'payments_enabled' => $this->paymentsEnabled(),
             'can_manage' => $this->paymentsEnabled() && (bool) $user->stripe_customer_id,
             'is_demo' => $this->isDemo($user),
@@ -49,29 +50,43 @@ class BillingController extends Controller
     public function checkout(Request $request)
     {
         $user = $request->user();
+        $plan = $request->validate([
+            'plan' => 'sometimes|string|in:'.implode(',', array_keys(config('billing.stripe.prices'))),
+        ])['plan'] ?? 'pro';
+        $planName = config("billing.plans.{$plan}.name");
 
         if ($this->isDemo($user)) {
-            return response()->json(['message' => 'The demo account already has Pro. Create your own account to subscribe.'], 403);
+            return response()->json(['message' => 'The demo account already has every feature. Create your own account to subscribe.'], 403);
         }
 
-        if (! $this->paymentsEnabled()) {
+        if (! $this->priceFor($plan)) {
             return response()->json(['message' => 'Payments are not switched on yet. Please check back soon.'], 503);
         }
 
-        if ($user->isPro()) {
-            return response()->json(['message' => 'You are already on Pro.'], 409);
+        if (User::planRank($user->plan) >= User::planRank($plan)) {
+            return response()->json(['message' => "You are already on {$user->planConfig()['name']}."], 409);
+        }
+
+        // Moving from one paid plan to another happens in the customer portal,
+        // so the customer never ends up paying for two subscriptions.
+        if ($user->isPaid() && $user->stripe_subscription_id) {
+            return response()->json([
+                'message' => "Switch to {$planName} from Manage billing.",
+                'code' => 'use_portal',
+            ], 409);
         }
 
         $frontend = rtrim(config('app.frontend_url'), '/');
 
         $params = [
             'mode' => 'subscription',
-            'line_items' => [['price' => config('billing.stripe.price_pro'), 'quantity' => 1]],
+            'line_items' => [['price' => $this->priceFor($plan), 'quantity' => 1]],
             'success_url' => $frontend.'/settings?billing=success',
             'cancel_url' => $frontend.'/settings?billing=cancelled',
             'client_reference_id' => (string) $user->id,
             'allow_promotion_codes' => 'true',
-            'subscription_data' => ['metadata' => ['user_id' => (string) $user->id]],
+            'metadata' => ['plan' => $plan],
+            'subscription_data' => ['metadata' => ['user_id' => (string) $user->id, 'plan' => $plan]],
         ];
 
         if ($user->stripe_customer_id) {
@@ -131,14 +146,16 @@ class BillingController extends Controller
             return;
         }
 
+        $plan = $this->knownPlan($session['metadata']['plan'] ?? null) ?? 'pro';
+
         $user->forceFill([
-            'plan' => 'pro',
+            'plan' => $plan,
             'plan_status' => 'active',
             'stripe_customer_id' => $session['customer'] ?? $user->stripe_customer_id,
             'stripe_subscription_id' => $session['subscription'] ?? $user->stripe_subscription_id,
         ])->save();
 
-        Activity::log($user->id, 'billing', 'upgraded', 'Upgraded to Klient Pro');
+        Activity::log($user->id, 'billing', 'upgraded', 'Upgraded to Klient '.config("billing.plans.{$plan}.name"));
     }
 
     private function subscriptionChanged(array $subscription): void
@@ -158,18 +175,25 @@ class BillingController extends Controller
             ?? $subscription['items']['data'][0]['current_period_end']
             ?? null;
 
-        $wasPro = $user->isPro();
+        $wasPaid = $user->isPaid();
+        $previous = $user->planConfig()['name'];
+
+        // The price on the subscription says which plan it is; the portal can
+        // switch it, so it wins over the metadata set at checkout.
+        $plan = $this->planForPrice($subscription['items']['data'][0]['price']['id'] ?? null)
+            ?? $this->knownPlan($subscription['metadata']['plan'] ?? null)
+            ?? 'pro';
 
         $user->forceFill([
-            'plan' => $active ? 'pro' : 'free',
+            'plan' => $active ? $plan : 'free',
             'plan_status' => $status,
             'plan_renews_at' => $active && $periodEnd ? Carbon::createFromTimestamp($periodEnd) : null,
             'stripe_customer_id' => $subscription['customer'] ?? $user->stripe_customer_id,
             'stripe_subscription_id' => $active ? ($subscription['id'] ?? null) : null,
         ])->save();
 
-        if ($wasPro && ! $active) {
-            Activity::log($user->id, 'billing', 'downgraded', 'Your Pro subscription ended');
+        if ($wasPaid && ! $active) {
+            Activity::log($user->id, 'billing', 'downgraded', "Your {$previous} subscription ended");
         }
     }
 
@@ -227,7 +251,32 @@ class BillingController extends Controller
 
     private function paymentsEnabled(): bool
     {
-        return (bool) (config('billing.stripe.secret') && config('billing.stripe.price_pro'));
+        return collect(array_keys(config('billing.stripe.prices')))
+            ->contains(fn ($plan) => $this->priceFor($plan) !== null);
+    }
+
+    /** The Stripe price for a paid plan, or null when it cannot be bought yet. */
+    private function priceFor(string $plan): ?string
+    {
+        $price = config("billing.stripe.prices.{$plan}");
+
+        return config('billing.stripe.secret') && $price ? $price : null;
+    }
+
+    private function planForPrice(?string $priceId): ?string
+    {
+        if (! $priceId) {
+            return null;
+        }
+
+        $plan = array_search($priceId, array_filter(config('billing.stripe.prices')), true);
+
+        return $plan === false ? null : $plan;
+    }
+
+    private function knownPlan(?string $plan): ?string
+    {
+        return $plan && array_key_exists($plan, config('billing.stripe.prices')) ? $plan : null;
     }
 
     private function isDemo(User $user): bool

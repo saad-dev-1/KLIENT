@@ -1,6 +1,9 @@
 import api from './axios';
 
 export const settingsApi = {
+  updateBranding: (data) =>
+    api.put('/settings/branding', data).then((r) => r.data),
+
   updateProfile: (data) =>
     api.put('/settings/profile', data).then((r) => r.data),
 

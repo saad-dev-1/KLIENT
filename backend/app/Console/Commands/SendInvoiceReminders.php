@@ -25,7 +25,7 @@ class SendInvoiceReminders extends Command
         $invoices = Invoice::with(['client', 'items', 'user'])
             ->where('status', 'overdue')
             ->whereHas('client', fn ($q) => $q->whereNotNull('email')->where('email', '!=', ''))
-            ->whereHas('user', fn ($q) => $q->where('plan', 'pro'))
+            ->whereHas('user', fn ($q) => $q->whereIn('plan', $this->plansWithReminders()))
             ->where(fn ($q) => $q->whereNull('reminded_at')
                 ->orWhere('reminded_at', '<=', now()->subDays(self::INTERVAL_DAYS)))
             ->limit(100)
@@ -53,5 +53,14 @@ class SendInvoiceReminders extends Command
         $this->info("Sent {$sent} reminder(s).");
 
         return self::SUCCESS;
+    }
+
+    /** @return list<string> */
+    private function plansWithReminders(): array
+    {
+        return collect(config('billing.plans'))
+            ->filter(fn ($plan) => $plan['features']['invoice_reminders'] ?? false)
+            ->keys()
+            ->all();
     }
 }

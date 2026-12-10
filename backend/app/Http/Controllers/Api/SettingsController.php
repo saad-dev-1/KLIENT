@@ -70,6 +70,34 @@ class SettingsController extends Controller
         ]);
     }
 
+    /**
+     * Business name, brand colour and payment details for invoices and
+     * share pages. Saved only on a plan with custom branding.
+     */
+    public function updateBranding(Request $request)
+    {
+        $user = $request->user();
+
+        if (! $user->hasFeature('custom_branding')) {
+            return $this->planLimitResponse('Your own brand on invoices and share pages is part of the Business plan.', 'custom_branding');
+        }
+
+        $this->guardDemo($user);
+
+        $validated = $request->validate([
+            'business_name' => 'nullable|string|max:120',
+            'brand_color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'payment_details' => 'nullable|string|max:1000',
+        ]);
+
+        $user->update($validated);
+
+        return response()->json([
+            'message' => 'Branding updated.',
+            'user' => $user->fresh(),
+        ]);
+    }
+
     /** The demo account is shared, so its login details stay fixed. */
     private function guardDemo($user): void
     {

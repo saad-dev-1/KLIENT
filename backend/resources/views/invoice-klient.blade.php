@@ -3,6 +3,22 @@
 <head>
     <meta charset="utf-8">
     <title>Invoice {{ $invoice->number }}</title>
+    @php
+        $currencyCode = optional($invoice->user)->currency ?? 'USD';
+        $symbols = [
+            'USD' => '$', 'PKR' => 'Rs', 'EUR' => '€',
+            'GBP' => '£', 'AED' => 'AED', 'INR' => '₹',
+        ];
+        $currencySymbol = $symbols[$currencyCode] ?? '$';
+
+        // Business plan: the freelancer's own name, colour and payment details.
+        $brand = optional($invoice->user)->brand();
+        $accent = $brand['color'] ?? '#6D28D9';
+        $tint = $brand ? '#F5F5F5' : '#F5F3FF';
+        $tintBorder = $brand ? '#E5E5E5' : '#DDD6FE';
+        $brandName = $brand['name'] ?? 'KLIENT';
+        $showKlient = ! optional($invoice->user)->hasFeature('remove_branding');
+    @endphp
     <style>
         @page { margin: 0; }
         * { box-sizing: border-box; }
@@ -18,7 +34,7 @@
         /* ============ TOP ACCENT ============ */
         .top-accent {
             height: 6px;
-            background: #6D28D9;
+            background: {{ $accent }};
             width: 100%;
         }
 
@@ -41,7 +57,7 @@
         .logo-box {
             width: 52px;
             height: 52px;
-            background: #6D28D9;
+            background: {{ $accent }};
             border-radius: 13px;
         }
         .logo-inner {
@@ -87,7 +103,7 @@
         .invoice-meta { text-align: right; }
         .invoice-number-label {
             font-size: 9px;
-            color: #6D28D9;
+            color: {{ $accent }};
             text-transform: uppercase;
             letter-spacing: 2.5px;
             font-weight: bold;
@@ -142,7 +158,7 @@
         }
         .status-paid { background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; }
         .status-draft { background: #FAFAFA; color: #525252; border: 1px solid #E5E5E5; }
-        .status-sent { background: #F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE; }
+        .status-sent { background: {{ $tint }}; color: {{ $accent }}; border: 1px solid {{ $tintBorder }}; }
         .status-overdue { background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
 
         /* ============ INFO ============ */
@@ -186,15 +202,15 @@
             table-layout: fixed;
         }
         .items-table thead th {
-            background: #F5F3FF;
+            background: {{ $tint }};
             padding: 14px 18px;
             text-align: left;
             font-size: 9px;
             text-transform: uppercase;
-            color: #6D28D9;
+            color: {{ $accent }};
             letter-spacing: 1.5px;
-            border-top: 1px solid #DDD6FE;
-            border-bottom: 1px solid #DDD6FE;
+            border-top: 1px solid {{ $tintBorder }};
+            border-bottom: 1px solid {{ $tintBorder }};
             font-weight: bold;
         }
         .items-table thead th.right { text-align: right; }
@@ -227,7 +243,7 @@
         }
         .total-bar {
             display: inline-block;
-            background: #6D28D9;
+            background: {{ $accent }};
             color: #FFFFFF;
             border-radius: 10px;
             padding: 16px 28px;
@@ -265,13 +281,13 @@
             margin-top: 20px;
             padding: 20px 24px;
             background: #FAFAFA;
-            border-left: 3px solid #6D28D9;
+            border-left: 3px solid {{ $accent }};
             border-radius: 6px;
         }
         .notes h3 {
             font-size: 9px;
             text-transform: uppercase;
-            color: #6D28D9;
+            color: {{ $accent }};
             margin: 0 0 10px 0;
             letter-spacing: 2px;
             font-weight: bold;
@@ -292,7 +308,7 @@
             font-size: 10px;
             border-top: 1px solid #E5E5E5;
         }
-        .footer strong { color: #6D28D9; letter-spacing: 1.5px; }
+        .footer strong { color: {{ $accent }}; letter-spacing: 1.5px; }
         .footer-tagline {
             margin-top: 8px;
             font-size: 9px;
@@ -304,15 +320,6 @@
     </style>
 </head>
 <body>
-    @php
-        $currencyCode = optional($invoice->user)->currency ?? 'USD';
-        $symbols = [
-            'USD' => '$', 'PKR' => 'Rs', 'EUR' => '€',
-            'GBP' => '£', 'AED' => 'AED', 'INR' => '₹',
-        ];
-        $currencySymbol = $symbols[$currencyCode] ?? '$';
-    @endphp
-
     <div class="top-accent"></div>
 
     <div class="content">
@@ -325,13 +332,17 @@
                             <td class="logo-cell">
                                 <div class="logo-box">
                                     <table class="logo-inner">
-                                        <tr><td>K</td></tr>
+                                        <tr><td>{{ mb_strtoupper(mb_substr($brandName, 0, 1)) }}</td></tr>
                                     </table>
                                 </div>
                             </td>
                             <td class="brand-text-cell">
-                                <p class="brand-name">KLIENT</p>
-                                <p class="brand-tagline">Client Portal</p>
+                                @if($brand)
+                                    <p class="brand-name" style="letter-spacing: 0;">{{ $brandName }}</p>
+                                @else
+                                    <p class="brand-name">KLIENT</p>
+                                    <p class="brand-tagline">Client Portal</p>
+                                @endif
                             </td>
                         </tr>
                     </table>
@@ -380,7 +391,12 @@
                 </td>
                 <td class="right-cell">
                     <p class="info-label">From</p>
-                    <p class="info-name">{{ $invoice->user->name }}</p>
+                    @if($brand && $brandName !== $invoice->user->name)
+                        <p class="info-name">{{ $brandName }}</p>
+                        <p class="info-line">{{ $invoice->user->name }}</p>
+                    @else
+                        <p class="info-name">{{ $invoice->user->name }}</p>
+                    @endif
                     <p class="info-line">{{ $invoice->user->email }}</p>
                 </td>
             </tr>
@@ -455,10 +471,22 @@
             </div>
         @endif
 
+        <!-- ============ HOW TO PAY (Business plan) ============ -->
+        @if($brand && $brand['payment_details'])
+            <div class="notes">
+                <h3>How to pay</h3>
+                <p>{!! nl2br(e($brand['payment_details'])) !!}</p>
+            </div>
+        @endif
+
         <!-- ============ FOOTER ============ -->
         <div class="footer">
-            Thank you for your business. Generated by <strong>KLIENT</strong> on {{ now()->format('M d, Y') }}.
-            <div class="footer-tagline">Client Portal for Freelancers</div>
+            @if($showKlient)
+                Thank you for your business. Generated by <strong>KLIENT</strong> on {{ now()->format('M d, Y') }}.
+                <div class="footer-tagline">Client Portal for Freelancers</div>
+            @else
+                Thank you for your business{{ $brand ? ' — '.$brandName : '' }}.
+            @endif
         </div>
     </div>
 </body>

@@ -83,7 +83,7 @@ export default function SiteFooter() {
             </p>
             <div className="mt-5 inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-xs font-semibold text-slate-500 dark:text-slate-400">
               <Lock size={12} className="text-emerald-500" aria-hidden="true" />
-              Payments secured by Stripe
+              Secure checkout
             </div>
           </div>
 

@@ -7,6 +7,7 @@ import { settingsApi } from '../api/settings';
 import { getErrorMessage } from '../utils/errors';
 import { CURRENCIES } from '../utils/currency';
 import BillingSection from '../components/billing/BillingSection';
+import BrandingSection from '../components/billing/BrandingSection';
 
 export default function Settings() {
   const { user } = useAuth();
@@ -32,6 +33,7 @@ export default function Settings() {
 
       <div className="space-y-6">
         <section id="billing" className="scroll-mt-24"><BillingSection /></section>
+        <section id="branding" className="scroll-mt-24"><BrandingSection key={user?.plan} user={user} /></section>
         <section id="profile" className="scroll-mt-24"><ProfileSection user={user} /></section>
         <section id="currency" className="scroll-mt-24"><CurrencySection key={user?.currency} user={user} /></section>
         <section id="password" className="scroll-mt-24"><PasswordSection /></section>

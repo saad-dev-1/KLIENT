@@ -22,7 +22,7 @@ export const PAGES = {
         <ul>
           <li><strong>Account details:</strong> your name, email address and a securely hashed password.</li>
           <li><strong>Your work:</strong> the clients, projects, tasks, files and invoices you add.</li>
-          <li><strong>Billing:</strong> if you subscribe to Pro, Stripe processes the payment. We store only your Stripe customer and subscription IDs, never card numbers.</li>
+          <li><strong>Billing:</strong> if you subscribe to a paid plan, our payment provider (currently Stripe) processes the payment. We store only your Stripe customer and subscription IDs, never card numbers.</li>
           <li><strong>Technical logs:</strong> basic request logs used to keep the service secure and working.</li>
         </ul>
         <h2>How we use it</h2>
@@ -54,7 +54,7 @@ export const PAGES = {
         <h2>Plans and payment</h2>
         <ul>
           <li>The Free plan costs nothing and has the limits shown on the <Link to="/pricing">pricing page</Link>.</li>
-          <li>Pro is billed monthly in advance through Stripe and renews automatically until cancelled.</li>
+          <li>Pro and Business are billed monthly in advance and renews automatically until cancelled.</li>
           <li>You can cancel at any time in Settings; Pro stays active until the end of the paid period.</li>
           <li>We may change prices with at least 30 days&apos; notice. Changes apply from your next billing period.</li>
         </ul>
@@ -75,13 +75,13 @@ export const PAGES = {
     body: (
       <>
         <h2>14-day refund</h2>
-        <p>If you upgrade to Pro and it is not right for you, contact us within 14 days of your first payment for a full refund.</p>
+        <p>If you upgrade to a paid plan and it is not right for you, contact us within 14 days of your first payment for a full refund.</p>
         <h2>Renewals</h2>
         <p>Monthly renewals are not refunded automatically, but if you forgot to cancel and have not used Pro since the renewal, ask and we will refund it.</p>
         <h2>Cancelling</h2>
         <p>Cancel any time from Settings → Plan &amp; billing → Manage subscription. You keep Pro until the end of the period you paid for and are not charged again.</p>
         <h2>How to ask</h2>
-        <p>Contact us at <ContactLink /> with the email address on your account. Refunds go back to the original card through Stripe, usually within 5 to 10 business days.</p>
+        <p>Contact us at <ContactLink /> with the email address on your account. Refunds go back to the original payment method, usually within 5 to 10 business days.</p>
       </>
     ),
   },

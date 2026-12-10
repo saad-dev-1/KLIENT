@@ -1,25 +1,25 @@
 import { Link } from 'react-router-dom';
 import { Check, Minus, Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
-import { PLANS } from '../../utils/plans';
+import { PLANS, formatPrice, isUpgrade } from '../../utils/plans';
 
-/** The Free and Pro cards, shared by the landing page and /pricing. */
+/** The plan cards, shared by the landing page and /pricing. */
 export default function PricingPlans() {
   const { user } = useAuth();
 
   const ctaFor = (plan) => {
-    if (user) return plan.id === 'pro' && user.plan !== 'pro' ? '/settings?upgrade=pro' : '/dashboard';
-    return plan.id === 'pro' ? '/register?plan=pro' : '/register';
+    if (user) return isUpgrade(user.plan, plan.id) ? `/settings?upgrade=${plan.id}` : '/dashboard';
+    return plan.price ? `/register?plan=${plan.id}` : '/register';
   };
 
   const labelFor = (plan) => {
     if (!user) return plan.cta;
-    if (plan.id === 'pro') return user.plan === 'pro' ? 'Open your workspace' : 'Upgrade to Pro';
-    return 'Open your workspace';
+    if (user.plan === plan.id) return 'Your current plan';
+    return isUpgrade(user.plan, plan.id) ? `Upgrade to ${plan.name}` : 'Open your workspace';
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 max-w-4xl mx-auto items-stretch">
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-7 max-w-6xl mx-auto items-stretch">
       {PLANS.map((plan, i) => (
         <div key={plan.id} data-reveal style={{ '--reveal-delay': `${i * 120}ms` }} className="flex">
           <div
@@ -39,9 +39,9 @@ export default function PricingPlans() {
             <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1 mb-6">{plan.tagline}</p>
 
             <div className="flex items-baseline gap-1.5 mb-7">
-              <span className="text-5xl font-extrabold tracking-tight">${plan.price}</span>
+              <span className="text-4xl lg:text-5xl font-extrabold tracking-tight">{plan.price ? formatPrice(plan.price) : 'Free'}</span>
               <span className="text-sm font-bold text-slate-500 dark:text-slate-400">
-                {plan.price ? '/ month' : 'forever'}
+                {plan.price ? '/ month' : ''}
               </span>
             </div>
 

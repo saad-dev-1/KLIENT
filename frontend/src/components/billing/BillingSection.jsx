@@ -6,7 +6,7 @@ import { billingApi } from '../../api/billing';
 import { useAuth } from '../../context/useAuth';
 import { requestUpgrade } from '../../utils/errors';
 import { formatDate } from '../../utils/date';
-import { PRO_PRICE } from '../../utils/plans';
+import { formatPrice, isPaidPlan, nextPlan, planById } from '../../utils/plans';
 import { secondaryButton, upgradeButton } from '../ui/styles';
 import { Skeleton } from '../ui/Skeleton';
 import { useBillingActions } from './useBillingActions';
@@ -47,7 +47,7 @@ export default function BillingSection() {
   const { updateUser } = useAuth();
   const [billing, setBilling] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
-  const { busy, upgrade, manage } = useBillingActions();
+  const { busy, manage } = useBillingActions();
 
   const load = useCallback(async () => {
     try {
@@ -66,16 +66,17 @@ export default function BillingSection() {
   // Coming back from Stripe Checkout. Stripe's webhook switches the plan on,
   // usually within a second or two, so look again shortly.
   useEffect(() => {
-    // Chose Pro on the pricing page before signing up.
-    if (searchParams.get('upgrade') === 'pro') {
+    // Chose a paid plan on the pricing page before signing up.
+    const wanted = searchParams.get('upgrade');
+    if (wanted === 'pro' || wanted === 'business') {
       setSearchParams({}, { replace: true });
-      requestUpgrade();
+      requestUpgrade({ plan: wanted });
       return;
     }
     const result = searchParams.get('billing');
     if (!result) return;
     if (result === 'success') {
-      toast.success('Payment received. Welcome to Pro!');
+      toast.success('Payment received. Your new plan is switching on.');
       const timer = setTimeout(load, 2500);
       setSearchParams({}, { replace: true });
       return () => clearTimeout(timer);
@@ -84,7 +85,9 @@ export default function BillingSection() {
     setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams, load]);
 
-  const isPro = billing?.plan === 'pro';
+  const isPro = isPaidPlan(billing?.plan);
+  const plan = planById(billing?.plan);
+  const upgradeTo = nextPlan(billing?.plan);
 
   return (
     <div className="relative overflow-hidden bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl p-6 sm:p-8 shadow-sm">
@@ -125,7 +128,7 @@ export default function BillingSection() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  {isPro ? 'Klient Pro' : 'Free plan'}
+                  {isPro ? `Klient ${plan.name}` : 'Free plan'}
                 </span>
                 {isPro && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[10px] font-bold uppercase tracking-wider">
@@ -135,35 +138,36 @@ export default function BillingSection() {
               </div>
               <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">
                 {billing.is_demo
-                  ? 'The demo account has every Pro feature switched on.'
+                  ? 'The demo account has every feature switched on.'
                   : isPro
                     ? billing.renews_at
-                      ? `$${PRO_PRICE}/month · renews on ${formatDate(billing.renews_at)}`
-                      : `$${PRO_PRICE}/month`
-                    : `Upgrade for $${PRO_PRICE}/month to remove every limit.`}
+                      ? `${formatPrice(plan.price)}/month · renews on ${formatDate(billing.renews_at)}`
+                      : `${formatPrice(plan.price)}/month`
+                    : `Upgrade from ${formatPrice(planById('pro').price)}/month to remove every limit.`}
               </p>
               {billing.status === 'past_due' && (
                 <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 mt-2">
-                  Your last payment did not go through. Update your card to keep Pro.
+                  Your last payment did not go through. Update your card to keep your plan.
                 </p>
               )}
             </div>
 
             {!billing.is_demo && (
               <div className="flex-shrink-0">
-                {isPro ? (
-                  billing.can_manage && (
+                <div className="flex flex-wrap gap-2">
+                  {isPro && billing.can_manage && (
                     <button type="button" onClick={manage} disabled={!!busy} className={secondaryButton}>
-                      {busy ? <Loader2 size={16} className="animate-spin" /> : <ExternalLink size={16} />}
+                      {busy === 'portal' ? <Loader2 size={16} className="animate-spin" /> : <ExternalLink size={16} />}
                       Manage subscription
                     </button>
-                  )
-                ) : (
-                  <button type="button" onClick={upgrade} disabled={!!busy} className={upgradeButton}>
-                    {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-                    Upgrade to Pro
-                  </button>
-                )}
+                  )}
+                  {upgradeTo && (
+                    <button type="button" onClick={() => requestUpgrade({ plan: upgradeTo })} disabled={!!busy} className={upgradeButton}>
+                      <Sparkles size={16} />
+                      Upgrade to {planById(upgradeTo).name}
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </div>
@@ -175,7 +179,7 @@ export default function BillingSection() {
 
           {!billing.payments_enabled && !isPro && (
             <p className="text-xs font-medium text-slate-400 dark:text-slate-500">
-              Online payments are being set up. The upgrade button will open a secure Stripe checkout once they are live.
+              Online payments are being set up. The upgrade button will open a secure checkout once they are live.
             </p>
           )}
         </div>

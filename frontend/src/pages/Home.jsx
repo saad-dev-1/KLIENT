@@ -232,7 +232,7 @@ export default function Home() {
           <div className="flex w-max animate-[marquee_30s_linear_infinite] py-5 motion-reduce:animate-none">
             {[0, 1].map((copy) => (
               <div key={copy} aria-hidden={copy === 1} className="flex items-center gap-12 px-6 text-sm font-bold text-slate-600 dark:text-slate-400">
-                {['No sign-up for clients', 'Invoice PDFs', 'Email invoices', 'Overdue reminders', 'Client approvals', 'Kanban tasks', 'Six currencies', 'Dark mode', 'Payments by Stripe'].map((item) => (
+                {['No sign-up for clients', 'Invoice PDFs', 'Email invoices', 'Overdue reminders', 'Client approvals', 'Kanban tasks', 'Six currencies', 'Dark mode', 'Branded invoices'].map((item) => (
                   <span key={item} className="flex items-center gap-2 whitespace-nowrap">
                     <CheckCircle2 size={16} className="text-violet-500" aria-hidden="true" /> {item}
                   </span>

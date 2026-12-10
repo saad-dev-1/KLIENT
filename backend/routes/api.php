@@ -71,6 +71,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::put('/settings/profile', [SettingsController::class, 'updateProfile']);
     Route::put('/settings/password', [SettingsController::class, 'updatePassword']);
     Route::put('/settings/currency', [SettingsController::class, 'updateCurrency']);
+    Route::put('/settings/branding', [SettingsController::class, 'updateBranding']);
 
     Route::apiResource('clients', ClientController::class);
 

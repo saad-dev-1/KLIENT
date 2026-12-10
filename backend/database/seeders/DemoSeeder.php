@@ -35,8 +35,14 @@ class DemoSeeder extends Seeder
                 'currency' => 'USD',
             ]);
 
-            // The demo shows everything Klient can do, so it is on Pro.
-            $user->forceFill(['plan' => 'pro', 'plan_status' => 'active'])->save();
+            // The demo shows everything Klient can do, so it is on Business.
+            $user->forceFill([
+                'plan' => 'business',
+                'plan_status' => 'active',
+                'business_name' => 'Morgan Studio',
+                'brand_color' => '#4F46E5',
+                'payment_details' => "Bank transfer: Morgan Studio, IBAN GB00 DEMO 0000 0000 0000 00\nPlease use the invoice number as the reference.",
+            ])->save();
 
             $clients = collect([
                 ['name' => 'Sarah Chen', 'company' => 'Brightleaf Studio', 'email' => 'sarah@brightleaf.example', 'phone' => '+1 415 555 0142', 'notes' => 'Prefers async updates by email. Invoices go to accounts@.'],

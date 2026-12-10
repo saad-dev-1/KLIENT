@@ -24,6 +24,8 @@ import { useTheme } from '../../context/ThemeContext';
 import api from '../../api/axios';
 import { requestUpgrade } from '../../utils/errors';
 import CommandPalette from './CommandPalette';
+import PlanBadge from '../ui/PlanBadge';
+import { nextPlan, planById } from '../../utils/plans';
 import CurrencyMenu from './CurrencyMenu';
 
 export default function Topbar({ title, onMenuClick }) {
@@ -248,20 +250,18 @@ export default function Topbar({ title, onMenuClick }) {
               </Link>
               <Link to="/settings#billing" className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
                 <CreditCard size={16} /> Plan &amp; billing
-                <span className={`ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded ${user?.plan === 'pro' ? 'bg-violet-600 text-white' : 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400'}`}>
-                  {user?.plan === 'pro' ? 'PRO' : 'FREE'}
-                </span>
+                <PlanBadge plan={user?.plan} className="ml-auto" />
               </Link>
               <Link to="/settings" className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
                 <SettingsIcon size={16} /> Settings
               </Link>
-              {user?.plan !== 'pro' && (
+              {nextPlan(user?.plan) && (
                 <button
                   type="button"
-                  onClick={() => { setUserMenuOpen(false); requestUpgrade(); }}
+                  onClick={() => { setUserMenuOpen(false); requestUpgrade({ plan: nextPlan(user?.plan) }); }}
                   className="w-full flex items-center gap-2 px-4 py-2 text-sm font-bold text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 transition-colors"
                 >
-                  <Sparkles size={16} /> Upgrade to Pro
+                  <Sparkles size={16} /> Upgrade to {planById(nextPlan(user?.plan)).name}
                 </button>
               )}
               <hr className="my-1 border-slate-100 dark:border-white/5" />
