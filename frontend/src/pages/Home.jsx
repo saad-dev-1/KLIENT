@@ -77,25 +77,6 @@ const FEATURES = [
   { icon: Bell, title: 'Nothing slips', text: 'Notifications, quick search (Ctrl K) and a dashboard that shows what needs you today.' },
 ];
 
-/** A small "live" card from the app, floating beside the hero on wide screens. */
-function FloatingCard({ icon: Icon, tone, title, text, className = '', delay = '0s' }) {
-  return (
-    <div
-      className={`absolute hidden xl:flex items-center gap-3 pl-3 pr-4 py-3 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/90 dark:bg-[#18181B]/90 backdrop-blur-xl shadow-[0_20px_50px_-20px_rgba(76,29,149,0.35)] animate-float motion-reduce:animate-none ${className}`}
-      style={{ animationDelay: delay }}
-      aria-hidden="true"
-    >
-      <span className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${tone}`}>
-        <Icon size={17} />
-      </span>
-      <span className="text-left">
-        <span className="block text-[13px] font-bold text-slate-900 dark:text-white whitespace-nowrap">{title}</span>
-        <span className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 whitespace-nowrap">{text}</span>
-      </span>
-    </div>
-  );
-}
-
 const TRUST = [
   { icon: Link2, label: 'Clients need no account' },
   { icon: Wallet, label: 'PKR, USD and 4 more currencies' },
@@ -203,95 +184,69 @@ export default function Home() {
 
       <main className="relative z-10">
         {/* Hero */}
-        <section className="relative pt-28 lg:pt-32 px-4 sm:px-6">
-          <div className="relative max-w-6xl mx-auto">
-            <FloatingCard
-              icon={CheckCircle2}
-              tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"
-              title="Invoice INV-0042 paid"
-              text="Rs 45,000 · just now"
-              className="left-0 top-52 -rotate-2"
-            />
-            <FloatingCard
-              icon={MessageSquare}
-              tone="bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-400"
-              title="Sarah approved the design"
-              text="Brightleaf website · 2 min ago"
-              className="right-0 top-48 rotate-2"
-              delay="1.5s"
-            />
-            <FloatingCard
-              icon={Bell}
-              tone="bg-amber-50 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400"
-              title="Reminder sent"
-              text="Overdue invoice · Omar S."
-              className="right-12 top-[21rem] -rotate-1"
-              delay="3s"
-            />
-            <FloatingCard
-              icon={FolderKanban}
-              tone="bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-400"
-              title="3 tasks due today"
-              text="Pulse Fitness launch"
-              className="left-14 top-[22rem] rotate-1"
-              delay="4.5s"
-            />
-          <div className="max-w-4xl mx-auto text-center">
-            <div data-reveal className="inline-flex items-center gap-2 px-3 py-1.5 mb-6 rounded-full border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 backdrop-blur-md text-[13px] font-semibold text-slate-600 dark:text-slate-300 shadow-sm">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
-              The client portal for freelancers
+        <section className="relative pt-28 lg:pt-36 pb-4 px-4 sm:px-6">
+          <div className="max-w-6xl mx-auto grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-12 lg:gap-10 items-center">
+            <div className="text-center lg:text-left">
+              <div data-reveal className="inline-flex items-center gap-2 px-3 py-1.5 mb-6 rounded-full border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 backdrop-blur-md text-[13px] font-semibold text-slate-600 dark:text-slate-300 shadow-sm">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                </span>
+                The client portal for freelancers
+              </div>
+
+              <h1 data-reveal style={{ '--reveal-delay': '80ms' }} className="text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[4.1rem] font-extrabold tracking-[-0.04em] mb-6">
+                Your clients,{' '}<br className="hidden lg:block" />
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-indigo-500 to-violet-500 dark:from-violet-400 dark:via-indigo-300 dark:to-violet-400">
+                  in the loop.
+                </span>
+              </h1>
+
+              <p data-reveal style={{ '--reveal-delay': '160ms' }} className={`text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 mb-8 font-medium ${muted}`}>
+                Projects, tasks, files and invoices in one place, and one link your client can open without an account. Less
+                chasing, more getting paid.
+              </p>
+
+              <div data-reveal style={{ '--reveal-delay': '240ms' }} className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
+                <Link
+                  to="/register"
+                  className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),0_10px_30px_-8px_rgba(124,58,237,0.6)] transition-all hover:-translate-y-0.5"
+                >
+                  Start free <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                </Link>
+                <button
+                  type="button"
+                  onClick={openDemo}
+                  disabled={demoLoading}
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-sm font-bold border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 backdrop-blur-md shadow-sm transition-all disabled:opacity-60"
+                >
+                  <PlayCircle size={16} className="text-violet-600 dark:text-violet-400" />
+                  {demoLoading ? 'Opening the demo…' : 'Try the live demo'}
+                </button>
+              </div>
+
+              <ul data-reveal style={{ '--reveal-delay': '300ms' }} className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2">
+                {TRUST.map(({ icon: Icon, label }) => (
+                  <li key={label} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
+                    <Icon size={15} className="text-violet-600 dark:text-violet-400" aria-hidden="true" /> {label}
+                  </li>
+                ))}
+              </ul>
+              <p data-reveal style={{ '--reveal-delay': '340ms' }} className="mt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">
+                Free plan forever · No credit card · The demo needs no sign-up
+              </p>
             </div>
 
-            <h1 data-reveal style={{ '--reveal-delay': '80ms' }} className="text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-7xl font-extrabold tracking-[-0.04em] mb-6">
-              Your clients,{' '}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-indigo-500 to-violet-500 dark:from-violet-400 dark:via-indigo-300 dark:to-violet-400">
-                in the loop.
-              </span>
-            </h1>
-
-            <p data-reveal style={{ '--reveal-delay': '160ms' }} className={`text-lg sm:text-xl leading-relaxed max-w-2xl mx-auto mb-9 font-medium ${muted}`}>
-              Projects, tasks, files and invoices in one place, and one link your client can open without an account. Less
-              chasing, more getting paid.
-            </p>
-
-            <div data-reveal style={{ '--reveal-delay': '240ms' }} className="flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Link
-                to="/register"
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),0_10px_30px_-8px_rgba(124,58,237,0.6)] transition-all hover:-translate-y-0.5"
+            {/* Real product screenshot, tilted towards the text on wide screens */}
+            <div data-reveal style={{ '--reveal-delay': '300ms' }} className="relative [perspective:2200px] lg:-mr-24 xl:-mr-40">
+              <div className="absolute -inset-8 rounded-[3rem] bg-gradient-to-tr from-violet-500/25 via-indigo-500/15 to-transparent blur-3xl pointer-events-none" aria-hidden="true" />
+              <BrowserFrame
+                url="klient-app.vercel.app/dashboard"
+                className="relative lg:[transform:rotateY(-10deg)_rotateX(4deg)] origin-left transition-transform duration-700 hover:[transform:none]"
               >
-                Start free <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-              </Link>
-              <button
-                type="button"
-                onClick={openDemo}
-                disabled={demoLoading}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-sm font-bold border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 hover:bg-white dark:hover:bg-white/10 backdrop-blur-md shadow-sm transition-all disabled:opacity-60"
-              >
-                <PlayCircle size={16} className="text-violet-600 dark:text-violet-400" />
-                {demoLoading ? 'Opening the demo…' : 'Try the live demo'}
-              </button>
+                <Screenshot name="dashboard" alt="The Klient dashboard: revenue, active projects, overdue invoices and recent activity" eager />
+              </BrowserFrame>
             </div>
-            <ul data-reveal style={{ '--reveal-delay': '300ms' }} className="mt-7 flex flex-wrap items-center justify-center gap-2">
-              {TRUST.map(({ icon: Icon, label }) => (
-                <li key={label} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 dark:border-white/10 bg-white/70 dark:bg-white/5 backdrop-blur-md text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  <Icon size={13} className="text-violet-600 dark:text-violet-400" aria-hidden="true" /> {label}
-                </li>
-              ))}
-            </ul>
-            <p data-reveal style={{ '--reveal-delay': '340ms' }} className="mt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">
-              Free plan forever · No credit card · The demo needs no sign-up
-            </p>
-          </div>
-          </div>
-
-          <div data-reveal style={{ '--reveal-delay': '380ms' }} className="relative max-w-6xl mx-auto mt-12 lg:mt-14 [perspective:2000px]">
-            <div className="absolute -inset-x-10 -top-10 bottom-1/3 rounded-[3rem] bg-gradient-to-b from-violet-500/20 via-indigo-500/10 to-transparent blur-3xl pointer-events-none" aria-hidden="true" />
-            <BrowserFrame url="klient-app.vercel.app/dashboard" className="relative lg:[transform:rotateX(6deg)] origin-top transition-transform duration-700 hover:[transform:rotateX(0deg)]">
-              <Screenshot name="dashboard" alt="The Klient dashboard: revenue, active projects, overdue invoices and recent activity" eager />
-            </BrowserFrame>
           </div>
         </section>
 
