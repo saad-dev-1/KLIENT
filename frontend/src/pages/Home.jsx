@@ -78,9 +78,9 @@ const FEATURES = [
 ];
 
 const TRUST = [
-  { icon: Link2, label: 'Clients need no account' },
-  { icon: Wallet, label: 'PKR, USD and 4 more currencies' },
-  { icon: ShieldCheck, label: 'Secure checkout by Safepay' },
+  { icon: Link2, label: 'No sign-up for clients' },
+  { icon: Wallet, label: 'PKR + 5 currencies' },
+  { icon: ShieldCheck, label: 'Safepay checkout' },
 ];
 
 const eyebrow = 'text-sm font-bold uppercase tracking-widest text-violet-600 dark:text-violet-400 mb-3';
@@ -184,10 +184,10 @@ export default function Home() {
 
       <main className="relative z-10">
         {/* Hero */}
-        <section className="relative pt-28 lg:pt-36 pb-4 px-4 sm:px-6">
-          <div className="max-w-6xl mx-auto grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-12 lg:gap-10 items-center">
+        <section className="relative pt-28 lg:pt-32 pb-14 lg:pb-16 px-4 sm:px-6">
+          <div className="w-full max-w-6xl mx-auto grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-12 lg:gap-12 xl:gap-16 items-center">
             <div className="text-center lg:text-left">
-              <div data-reveal className="inline-flex items-center gap-2 px-3 py-1.5 mb-6 rounded-full border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 backdrop-blur-md text-[13px] font-semibold text-slate-600 dark:text-slate-300 shadow-sm">
+              <div data-reveal className="inline-flex items-center gap-2 px-3 py-1.5 mb-5 rounded-full border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 backdrop-blur-md text-[13px] font-semibold text-slate-600 dark:text-slate-300 shadow-sm">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
@@ -195,14 +195,14 @@ export default function Home() {
                 The client portal for freelancers
               </div>
 
-              <h1 data-reveal style={{ '--reveal-delay': '80ms' }} className="text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[4.1rem] font-extrabold tracking-[-0.04em] mb-6">
+              <h1 data-reveal style={{ '--reveal-delay': '80ms' }} className="text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[3.5rem] xl:text-[3.85rem] font-extrabold tracking-[-0.04em] mb-5">
                 Your clients,{' '}<br className="hidden lg:block" />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-indigo-500 to-violet-500 dark:from-violet-400 dark:via-indigo-300 dark:to-violet-400">
                   in the loop.
                 </span>
               </h1>
 
-              <p data-reveal style={{ '--reveal-delay': '160ms' }} className={`text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 mb-8 font-medium ${muted}`}>
+              <p data-reveal style={{ '--reveal-delay': '160ms' }} className={`text-lg lg:text-[1.05rem] xl:text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 mb-7 font-medium ${muted}`}>
                 Projects, tasks, files and invoices in one place, and one link your client can open without an account. Less
                 chasing, more getting paid.
               </p>
@@ -225,7 +225,7 @@ export default function Home() {
                 </button>
               </div>
 
-              <ul data-reveal style={{ '--reveal-delay': '300ms' }} className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-x-5 gap-y-2">
+              <ul data-reveal style={{ '--reveal-delay': '300ms' }} className="mt-7 flex flex-wrap xl:flex-nowrap items-center justify-center lg:justify-start gap-x-4 gap-y-2 xl:whitespace-nowrap">
                 {TRUST.map(({ icon: Icon, label }) => (
                   <li key={label} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
                     <Icon size={15} className="text-violet-600 dark:text-violet-400" aria-hidden="true" /> {label}
@@ -238,11 +238,11 @@ export default function Home() {
             </div>
 
             {/* Real product screenshot, tilted towards the text on wide screens */}
-            <div data-reveal style={{ '--reveal-delay': '300ms' }} className="relative [perspective:2200px] lg:-mr-24 xl:-mr-40">
-              <div className="absolute -inset-8 rounded-[3rem] bg-gradient-to-tr from-violet-500/25 via-indigo-500/15 to-transparent blur-3xl pointer-events-none" aria-hidden="true" />
+            <div data-reveal style={{ '--reveal-delay': '300ms' }} className="relative [perspective:2400px]">
+              <div className="absolute -inset-6 rounded-[3rem] bg-gradient-to-tr from-violet-500/25 via-indigo-500/15 to-transparent blur-3xl pointer-events-none" aria-hidden="true" />
               <BrowserFrame
                 url="klient-app.vercel.app/dashboard"
-                className="relative lg:[transform:rotateY(-10deg)_rotateX(4deg)] origin-left transition-transform duration-700 hover:[transform:none]"
+                className="relative lg:[transform:rotateY(-5deg)_rotateX(2deg)] origin-center transition-transform duration-700 hover:[transform:none]"
               >
                 <Screenshot name="dashboard" alt="The Klient dashboard: revenue, active projects, overdue invoices and recent activity" eager />
               </BrowserFrame>
@@ -251,7 +251,7 @@ export default function Home() {
         </section>
 
         {/* Highlights */}
-        <section className="mt-20 border-y border-slate-200 dark:border-white/10 bg-white/60 dark:bg-black/40 backdrop-blur-md overflow-hidden" aria-label="Highlights">
+        <section className="border-y border-slate-200 dark:border-white/10 bg-white/60 dark:bg-black/40 backdrop-blur-md overflow-hidden" aria-label="Highlights">
           <div className="flex w-max animate-[marquee_30s_linear_infinite] py-5 motion-reduce:animate-none">
             {[0, 1].map((copy) => (
               <div key={copy} aria-hidden={copy === 1} className="flex items-center gap-12 px-6 text-sm font-bold text-slate-600 dark:text-slate-400">
