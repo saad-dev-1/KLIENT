@@ -192,7 +192,7 @@ export default function Home() {
         <section className="relative pt-28 lg:pt-32 pb-14 lg:pb-16 px-4 sm:px-6">
           <div className="w-full max-w-6xl mx-auto grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-12 lg:gap-12 xl:gap-16 items-center">
             <div className="text-center lg:text-left">
-              <div data-reveal className="inline-flex items-center gap-2 px-3 py-1.5 mb-5 rounded-full border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 backdrop-blur-md text-[13px] font-semibold text-slate-600 dark:text-slate-300 shadow-sm">
+              <div data-reveal="hero" className="inline-flex items-center gap-2 px-3 py-1.5 mb-5 rounded-full border border-slate-200 dark:border-white/10 bg-white/80 dark:bg-white/5 backdrop-blur-md text-[13px] font-semibold text-slate-600 dark:text-slate-300 shadow-sm">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
@@ -200,19 +200,19 @@ export default function Home() {
                 The client portal for freelancers
               </div>
 
-              <h1 data-reveal style={{ '--reveal-delay': '80ms' }} className="text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[3.5rem] xl:text-[3.85rem] font-extrabold tracking-[-0.04em] mb-5">
+              <h1 data-reveal="hero" style={{ '--reveal-delay': '80ms' }} className="text-[2.6rem] leading-[1.05] sm:text-6xl lg:text-[3.5rem] xl:text-[3.85rem] font-extrabold tracking-[-0.04em] mb-5">
                 Your clients,{' '}<br className="hidden lg:block" />
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-600 via-indigo-500 to-violet-500 dark:from-violet-400 dark:via-indigo-300 dark:to-violet-400">
                   in the loop.
                 </span>
               </h1>
 
-              <p data-reveal style={{ '--reveal-delay': '160ms' }} className={`text-lg lg:text-[1.05rem] xl:text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 mb-7 font-medium ${muted}`}>
+              <p data-reveal="hero" style={{ '--reveal-delay': '160ms' }} className={`text-lg lg:text-[1.05rem] xl:text-lg leading-relaxed max-w-xl mx-auto lg:mx-0 mb-7 font-medium ${muted}`}>
                 Projects, tasks, files and invoices in one place, and one link your client can open without an account. Less
                 chasing, more getting paid.
               </p>
 
-              <div data-reveal style={{ '--reveal-delay': '240ms' }} className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
+              <div data-reveal="hero" style={{ '--reveal-delay': '240ms' }} className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
                 <Link
                   to="/register"
                   className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),0_10px_30px_-8px_rgba(124,58,237,0.6)] transition-all hover:-translate-y-0.5"
@@ -230,20 +230,20 @@ export default function Home() {
                 </button>
               </div>
 
-              <ul data-reveal style={{ '--reveal-delay': '300ms' }} className="mt-7 flex flex-wrap xl:flex-nowrap items-center justify-center lg:justify-start gap-x-4 gap-y-2 xl:whitespace-nowrap">
+              <ul data-reveal="hero" style={{ '--reveal-delay': '300ms' }} className="mt-7 flex flex-wrap xl:flex-nowrap items-center justify-center lg:justify-start gap-x-4 gap-y-2 xl:whitespace-nowrap">
                 {TRUST.map(({ icon: Icon, label }) => (
                   <li key={label} className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-600 dark:text-slate-300">
                     <Icon size={15} className="text-violet-600 dark:text-violet-400" aria-hidden="true" /> {label}
                   </li>
                 ))}
               </ul>
-              <p data-reveal style={{ '--reveal-delay': '340ms' }} className="mt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">
+              <p data-reveal="hero" style={{ '--reveal-delay': '340ms' }} className="mt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">
                 Free plan forever · No credit card · The demo needs no sign-up
               </p>
             </div>
 
             {/* Real product screenshot, tilted towards the text on wide screens */}
-            <div data-reveal style={{ '--reveal-delay': '300ms' }} className="relative [perspective:2400px]">
+            <div data-reveal="hero" style={{ '--reveal-delay': '300ms' }} className="relative [perspective:2400px]">
               <div className="absolute -inset-6 rounded-[3rem] bg-gradient-to-tr from-violet-500/25 via-indigo-500/15 to-transparent blur-3xl pointer-events-none" aria-hidden="true" />
               <BrowserFrame
                 url="klient-app.vercel.app/dashboard"

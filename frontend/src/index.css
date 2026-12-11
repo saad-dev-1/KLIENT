@@ -239,6 +239,12 @@
   animation: reveal-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   animation-delay: var(--reveal-delay, 0ms);
 }
+/* The hero above the fold does not wait for the observer. */
+[data-reveal="hero"] {
+  opacity: 1;
+  animation: reveal-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: var(--reveal-delay, 0ms);
+}
 @keyframes reveal-up {
   from {
     opacity: 0;
@@ -253,7 +259,8 @@
   [data-reveal] {
     opacity: 1;
   }
-  [data-reveal][data-revealed] {
+  [data-reveal][data-revealed],
+  [data-reveal="hero"] {
     animation: none;
   }
 }
