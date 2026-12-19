@@ -8,6 +8,7 @@ use App\Models\Task;
 use App\Observers\InvoiceObserver;
 use App\Observers\ProjectObserver;
 use App\Observers\TaskObserver;
+use App\Support\MigrateOnDeploy;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,6 +23,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Vercel has no release step, so new migrations run on the first request.
+        if (config('app.auto_migrate') && ! $this->app->runningInConsole()) {
+            MigrateOnDeploy::run();
+        }
+
         // Activity feed, progress sync and file cleanup
         Invoice::observe(InvoiceObserver::class);
         Project::observe(ProjectObserver::class);

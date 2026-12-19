@@ -14,6 +14,9 @@ return [
 
     // One-click demo account on the login page. See DemoSeeder.
     'demo_enabled' => (bool) env('DEMO_ENABLED', false),
+
+    // Run pending migrations on the first request after a deploy (on by default on Vercel).
+    'auto_migrate' => (bool) env('AUTO_MIGRATE', (bool) env('VERCEL')),
     'demo_email' => env('DEMO_EMAIL', 'demo@klient.app'),
 
     // Shared secret for the daily cron route (Vercel Cron sends it as a bearer token).
