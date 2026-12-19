@@ -3,8 +3,8 @@ import { Routes, Route } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import AppLayout from './components/layout/AppLayout';
 
-// Each page is its own chunk, so the landing page loads without the app.
-const Home = lazy(() => import('./pages/Home'));
+// Every other page is its own chunk. The landing page ships in the main bundle so it shows without a loader.
+import Home from './pages/Home';
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
