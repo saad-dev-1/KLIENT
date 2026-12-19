@@ -300,3 +300,9 @@
     box-shadow: none;
   }
 }
+
+/* Nothing may push the page wider than the screen (stops sideways panning on phones). */
+html,
+body {
+  overflow-x: clip;
+}

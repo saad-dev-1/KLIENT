@@ -242,12 +242,12 @@ export default function Home() {
               </p>
             </div>
 
-            {/* Real product screenshot, tilted towards the text on wide screens */}
-            <div data-reveal="hero" style={{ '--reveal-delay': '300ms' }} className="relative [perspective:2400px]">
+            {/* Real product screenshot, shown flat so it reads the same on every screen */}
+            <div data-reveal="hero" style={{ '--reveal-delay': '300ms' }} className="relative min-w-0">
               <div className="absolute -inset-6 rounded-[3rem] bg-gradient-to-tr from-violet-500/25 via-indigo-500/15 to-transparent blur-3xl pointer-events-none" aria-hidden="true" />
               <BrowserFrame
                 url="klient-app.vercel.app/dashboard"
-                className="relative lg:[transform:rotateY(-5deg)_rotateX(2deg)] origin-center transition-transform duration-700 hover:[transform:none]"
+                className="relative"
               >
                 <Screenshot name="dashboard" alt="The Klient dashboard: revenue, active projects, overdue invoices and recent activity" eager />
               </BrowserFrame>
