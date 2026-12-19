@@ -53,6 +53,21 @@ class ManualPaymentTest extends TestCase
             ->assertJsonPath('manual.accounts.0.number', '03001234567');
     }
 
+    public function test_manual_payments_win_over_sandbox_safepay_but_not_production(): void
+    {
+        config([
+            'billing.safepay.env' => 'sandbox',
+            'billing.safepay.secret' => 'sec_test',
+            'billing.safepay.plans.pro' => 'plan_test_pro',
+        ]);
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson('/api/billing')->assertOk()->assertJsonPath('payment_mode', 'manual');
+
+        config(['billing.safepay.env' => 'production']);
+        $this->getJson('/api/billing')->assertOk()->assertJsonPath('payment_mode', 'safepay');
+    }
+
     public function test_manual_payments_are_off_without_an_owner_email(): void
     {
         config(['billing.manual.admin_email' => null]);

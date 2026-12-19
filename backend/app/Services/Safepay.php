@@ -28,7 +28,22 @@ class Safepay
     {
         $id = config("billing.safepay.plans.{$plan}");
 
-        return $this->configured() && $id ? $id : null;
+        return $this->checkoutOpen() && $id ? $id : null;
+    }
+
+    /**
+     * Whether users may be sent to Safepay checkout. Sandbox keys are for
+     * testing: once manual payments are set up, they take over until Safepay
+     * runs in production, so nobody can buy a real plan with a test card.
+     */
+    public function checkoutOpen(): bool
+    {
+        if (! $this->configured()) {
+            return false;
+        }
+
+        return config('billing.safepay.env') === 'production'
+            || ! app(ManualPayments::class)->enabled();
     }
 
     /** The Klient plan for a Safepay plan ID. */
