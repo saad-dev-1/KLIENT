@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\CronController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\InvoiceController;
+use App\Http\Controllers\Api\ManualPaymentController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\ProjectController;
@@ -38,6 +39,15 @@ Route::get('/cron/daily', [CronController::class, 'daily'])->middleware('throttl
 // Stripe calls this; it checks the Stripe-Signature header itself.
 Route::post('/safepay/webhook', [BillingController::class, 'webhook'])->middleware('throttle:120,1');
 
+// Manual payments: the owner opens these from the signed link in the email.
+// The GET page only shows the payment; confirming or rejecting is a POST.
+Route::middleware(['signed', 'throttle:30,1'])->prefix('billing/manual/{payment}')->group(function () {
+    Route::get('/review', [ManualPaymentController::class, 'review'])->name('billing.manual.review');
+    Route::post('/approve', [ManualPaymentController::class, 'approve'])->name('billing.manual.approve');
+    Route::post('/reject', [ManualPaymentController::class, 'reject'])->name('billing.manual.reject');
+    Route::get('/proof', [ManualPaymentController::class, 'proof'])->name('billing.manual.proof');
+});
+
 // Client-facing share page
 Route::get('/public/projects/{token}', [PublicController::class, 'showProject'])
     ->middleware('throttle:60,1');
@@ -62,6 +72,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/billing', [BillingController::class, 'show']);
     Route::post('/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:10,1');
     Route::post('/billing/cancel', [BillingController::class, 'cancel'])->middleware('throttle:10,1');
+    Route::post('/billing/manual', [ManualPaymentController::class, 'store'])->middleware('throttle:5,1');
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
 

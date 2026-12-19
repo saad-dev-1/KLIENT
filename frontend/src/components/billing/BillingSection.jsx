@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CreditCard, Loader2, Sparkles, XCircle } from 'lucide-react';
+import { Clock, CreditCard, RefreshCw, Sparkles, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { billingApi } from '../../api/billing';
 import { useAuth } from '../../context/useAuth';
@@ -69,6 +69,9 @@ export default function BillingSection() {
 
   useEffect(() => {
     load();
+    // A manual payment was just sent from the upgrade dialog.
+    window.addEventListener('klient:billing-changed', load);
+    return () => window.removeEventListener('klient:billing-changed', load);
   }, [load]);
 
   // Coming back from Safepay checkout. Safepay's webhook switches the plan on,
@@ -96,6 +99,10 @@ export default function BillingSection() {
   const isPro = isPaidPlan(billing?.plan);
   const plan = planById(billing?.plan);
   const upgradeTo = nextPlan(billing?.plan);
+  // Paid by bank or wallet transfer: lasts until renews_at, then needs paying again.
+  const isManual = billing?.status === 'manual';
+  const monthOver = isManual && billing?.renews_at && new Date(billing.renews_at) <= new Date();
+  const payment = billing?.last_payment;
 
   return (
     <div className="relative overflow-hidden bg-white dark:bg-[#121214] border border-slate-200 dark:border-white/10 rounded-2xl p-6 sm:p-8 shadow-sm">
@@ -150,10 +157,16 @@ export default function BillingSection() {
                   : isPro
                     ? billing.status === 'canceled' && billing.renews_at
                       ? `Cancelled · your plan stays on until ${formatDate(billing.renews_at)}`
+                      : isManual && billing.renews_at
+                      ? monthOver
+                        ? `Your paid month ended on ${formatDate(billing.renews_at)}. Pay within ${billing.grace_days} days to keep ${plan.name}.`
+                        : `Paid until ${formatDate(billing.renews_at)} · no automatic charges`
                       : billing.renews_at
                       ? `${formatPrice(plan.price)}/month · renews on ${formatDate(billing.renews_at)}`
                       : `${formatPrice(plan.price)}/month`
-                    : `Upgrade from ${formatPrice(planById('pro').price)}/month to remove every limit.`}
+                    : billing.status === 'expired'
+                      ? 'Your paid month ended, so the account is back on Free. Nothing was deleted. Pay again to switch your plan back on.'
+                      : `Upgrade from ${formatPrice(planById('pro').price)}/month to remove every limit.`}
               </p>
               {billing.status === 'past_due' && (
                 <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 mt-2">
@@ -171,6 +184,12 @@ export default function BillingSection() {
                       Cancel subscription
                     </button>
                   )}
+                  {isManual && (
+                    <button type="button" onClick={() => requestUpgrade({ plan: billing.plan, renew: true })} disabled={!!busy} className={monthOver ? upgradeButton : secondaryButton}>
+                      <RefreshCw size={16} />
+                      Pay for next month
+                    </button>
+                  )}
                   {upgradeTo && (
                     <button type="button" onClick={() => requestUpgrade({ plan: upgradeTo })} disabled={!!busy} className={upgradeButton}>
                       <Sparkles size={16} />
@@ -181,6 +200,24 @@ export default function BillingSection() {
               </div>
             )}
           </div>
+
+          {payment?.status === 'pending' && (
+            <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 dark:bg-amber-500/10 dark:border-amber-500/20 dark:text-amber-200">
+              <Clock size={18} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
+              <p className="text-sm font-medium leading-relaxed">
+                Payment being checked: {formatPrice(payment.amount)} for Klient {planById(payment.plan).name} by {payment.method_label} (ID {payment.reference}).
+                Your plan switches on as soon as it is confirmed.
+              </p>
+            </div>
+          )}
+          {payment?.status === 'rejected' && (
+            <div className="flex items-start gap-3 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-200">
+              <XCircle size={18} className="mt-0.5 flex-shrink-0" aria-hidden="true" />
+              <p className="text-sm font-medium leading-relaxed">
+                Your payment with ID {payment.reference} could not be confirmed{payment.note ? `: ${payment.note}` : '.'} Check the transaction ID and send it again, or contact us.
+              </p>
+            </div>
+          )}
 
           <div className="space-y-4">
             <UsageBar label="Clients" {...billing.usage.clients} />

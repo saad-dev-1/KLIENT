@@ -81,4 +81,54 @@ return [
         ],
         'checkout_path' => env('SAFEPAY_CHECKOUT_PATH', '/checkout/subscribe'),
     ],
+
+    /*
+    | Manual payments, while online checkout is not live. The user pays to one
+    | of these accounts and sends the transaction ID; the owner gets an email
+    | with a link to confirm it, and confirming switches the plan on for a
+    | month. Fill in only the accounts you use; an empty one is not shown.
+    | Manual payments are on when BILLING_ADMIN_EMAIL and one account are set.
+    */
+    'manual' => [
+        'admin_email' => env('BILLING_ADMIN_EMAIL'),
+        // Days after the paid month ends before the account moves to Free.
+        'grace_days' => (int) env('BILLING_MANUAL_GRACE_DAYS', 3),
+        // How long the confirm link in the email works.
+        'review_link_days' => 7,
+        'labels' => [
+            'bank' => 'Bank transfer',
+            'raast' => 'Raast',
+            'jazzcash' => 'JazzCash',
+            'easypaisa' => 'Easypaisa',
+            'nayapay' => 'NayaPay',
+        ],
+        // Keyed by method. Only the accounts with a number are kept.
+        'accounts' => array_filter([
+            'bank' => env('MANUAL_PAY_BANK_IBAN') ? [
+                'title' => env('MANUAL_PAY_ACCOUNT_TITLE'),
+                'provider' => env('MANUAL_PAY_BANK_NAME'),
+                'number' => env('MANUAL_PAY_BANK_IBAN'),
+            ] : null,
+            'raast' => env('MANUAL_PAY_RAAST_ID') ? [
+                'title' => env('MANUAL_PAY_ACCOUNT_TITLE'),
+                'provider' => 'Raast ID',
+                'number' => env('MANUAL_PAY_RAAST_ID'),
+            ] : null,
+            'jazzcash' => env('MANUAL_PAY_JAZZCASH') ? [
+                'title' => env('MANUAL_PAY_ACCOUNT_TITLE'),
+                'provider' => 'JazzCash',
+                'number' => env('MANUAL_PAY_JAZZCASH'),
+            ] : null,
+            'easypaisa' => env('MANUAL_PAY_EASYPAISA') ? [
+                'title' => env('MANUAL_PAY_ACCOUNT_TITLE'),
+                'provider' => 'Easypaisa',
+                'number' => env('MANUAL_PAY_EASYPAISA'),
+            ] : null,
+            'nayapay' => env('MANUAL_PAY_NAYAPAY') ? [
+                'title' => env('MANUAL_PAY_ACCOUNT_TITLE'),
+                'provider' => 'NayaPay',
+                'number' => env('MANUAL_PAY_NAYAPAY'),
+            ] : null,
+        ]),
+    ],
 ];

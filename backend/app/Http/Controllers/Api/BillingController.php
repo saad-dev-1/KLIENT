@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
+use App\Models\PaymentRequest;
 use App\Models\User;
+use App\Services\ManualPayments;
 use App\Services\Safepay;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -20,11 +23,16 @@ use Throwable;
  */
 class BillingController extends Controller
 {
-    public function __construct(private Safepay $safepay) {}
+    public function __construct(private Safepay $safepay, private ManualPayments $manual) {}
 
     public function show(Request $request)
     {
         $user = $request->user();
+        $manualOn = $this->manual->enabled();
+        // Until the payment_requests migration has run, behave as before.
+        $lastPayment = Schema::hasTable('payment_requests')
+            ? PaymentRequest::where('user_id', $user->id)->latest('id')->first()
+            : null;
 
         return response()->json([
             'plan' => $user->plan,
@@ -36,10 +44,19 @@ class BillingController extends Controller
             ],
             'features' => $user->planConfig()['features'],
             'plans' => collect(config('billing.plans'))
-                ->map(fn ($plan, $key) => ['id' => $key] + $plan + ['purchasable' => $key !== 'free' && $this->safepay->planId($key) !== null])
+                ->map(fn ($plan, $key) => ['id' => $key] + $plan + ['purchasable' => $key !== 'free' && ($this->safepay->planId($key) !== null || $manualOn)])
                 ->values(),
             'currency' => config('billing.currency'),
-            'payments_enabled' => $this->paymentsEnabled(),
+            'payments_enabled' => $this->paymentsEnabled() || $manualOn,
+            // "safepay" sends the upgrade button to Safepay checkout; "manual" shows the accounts to pay into.
+            'payment_mode' => $this->paymentsEnabled() ? 'safepay' : ($manualOn ? 'manual' : null),
+            'manual' => $manualOn ? ['accounts' => $this->manual->accounts()] : null,
+            // A manual plan does not renew by itself; the app offers "Pay for next month".
+            'renews_automatically' => $user->isPaid() && $user->plan_status !== 'manual',
+            'grace_days' => config('billing.manual.grace_days'),
+            'last_payment' => $lastPayment && ($lastPayment->isPending() || $lastPayment->updated_at->gt(now()->subDays(7)))
+                ? $lastPayment->summary()
+                : null,
             'can_cancel' => $user->isPaid() && $user->safepay_subscription_id && $user->plan_status !== 'canceled',
             'is_demo' => $this->isDemo($user),
         ]);

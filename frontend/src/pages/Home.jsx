@@ -80,7 +80,7 @@ const FEATURES = [
 const TRUST = [
   { icon: Link2, label: 'No sign-up for clients' },
   { icon: Wallet, label: 'PKR + 5 currencies' },
-  { icon: ShieldCheck, label: 'Safepay checkout' },
+  { icon: ShieldCheck, label: 'Pay by Easypaisa or NayaPay' },
 ];
 
 const eyebrow = 'text-sm font-bold uppercase tracking-widest text-violet-600 dark:text-violet-400 mb-3';

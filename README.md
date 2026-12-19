@@ -40,7 +40,8 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 
 **Plans and billing**
 - **Free** (3 clients, 3 projects), **Pro** (Rs 1,499/month, unlimited) and **Business** (Rs 3,999/month) plans, enforced by the API with a `402` that the app answers with an upgrade dialog
-- Subscriptions through Safepay's hosted checkout (Pakistan), with an HMAC-SHA512 signed webhook as the only thing that changes a plan; cancelling keeps the plan until the paid period ends
+- **Payments right now: manual (Easypaisa / NayaPay / bank).** The user pays into one of the accounts shown in the upgrade dialog and sends the transaction ID (and an optional screenshot). The owner gets an email with a signed link, checks the statement and confirms; confirming switches the plan on for one month. Paying again adds a month on top. An unpaid month moves back to Free after a few days' grace
+- **Safepay checkout (built in, switched off for now):** subscriptions through Safepay's hosted checkout, with an HMAC-SHA512 signed webhook as the only thing that changes a plan; cancelling keeps the plan until the paid period ends. It turns on by itself once the Safepay keys are set, and then takes over from manual payments
 - Pro extras: emailing invoices, weekly reminders for overdue invoices, and share pages without Klient branding
 - Business extras: your business name, brand colour and payment details on invoice PDFs and share pages
 
@@ -53,7 +54,7 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 - Rate limits on login, password reset, public pages and email sending
 - Login tokens that expire, and file downloads only for the owner or through a valid share link
 - A one-click demo workspace that resets every night
-- 39 feature tests (billing and webhooks included), Pint code style, ESLint, and GitHub Actions for both apps
+- 59 feature tests (billing, webhooks and manual payments included), Pint code style, ESLint, and GitHub Actions for both apps
 
 **Marketing site**
 - Landing page with a product tour of real screenshots and scroll-reveal animation that respects reduced motion
@@ -87,8 +88,9 @@ flowchart LR
     Browser["React app<br/>klient-app.vercel.app"] -- "REST + Bearer token" --> API["Laravel API<br/>klient-api.vercel.app"]
     Client["Client's browser<br/>/p/:token"] -- "public share link" --> API
     API --> DB[("Neon Postgres")]
-    API -- "Hosted checkout" --> Safepay["Safepay"]
+    API -- "Hosted checkout (when live)" --> Safepay["Safepay"]
     Safepay -- "signed webhook" --> API
+    API -- "payment to check (signed link)" --> Owner["Owner's email"]
     Cron["Vercel Cron<br/>daily"] -- "/api/cron/daily" --> API
 ```
 
@@ -110,6 +112,7 @@ erDiagram
 - **Random 500s from the database cache.** Neon's pooled connection (PgBouncer in transaction mode) broke the rate limiter's cache transactions with `25P02 current transaction is aborted`. Switching to the direct connection fixed it.
 - **Slow requests.** The function ran in Mumbai while the database was in Virginia; pinning the function to `iad1` cut every query's round trip.
 - **No scheduler process.** Serverless has no `schedule:work`, so a secret-protected `/api/cron/daily` route runs the daily jobs and Vercel Cron calls it.
+- **Payments without a gateway.** Online gateways in Pakistan need an NTN before they go live, so Klient also takes manual payments. Nothing in the app trusts the user's word: a payment only switches a plan on after the owner confirms it from a signed, expiring link, the review page only shows the payment (confirming is a separate POST, so email link scanners cannot confirm it), and the same transaction ID cannot be used twice.
 - **Trusting payments.** The browser returning from Checkout proves nothing, so only Safepay's webhook, checked with an HMAC-SHA512 signature, can switch a plan on. Each checkout carries our own reference so the webhook can find the right user.
 
 ## Repository layout
@@ -152,13 +155,30 @@ Set `DEMO_ENABLED=true` in `backend/.env` to show the "Try the demo" button. It 
 ## Tests
 
 ```bash
-cd backend && php artisan test        # 39 feature tests
+cd backend && php artisan test        # 59 feature tests
 cd frontend && npm run lint && npm run build
 ```
 
 ## Payments (optional)
 
-Set these on the API to switch on paid plans. Without them the app runs normally and the upgrade button explains that payments are not live yet.
+Klient has two ways to take payments. Without either, the app runs normally and the upgrade button explains that payments are not live yet.
+
+**Currently live: manual payments (Easypaisa / NayaPay / bank).** Online checkout through Safepay needs an NTN for live payments, so for now users pay by transfer and the owner confirms each payment from an email. Set these on the API; an account left empty is not shown.
+
+| Variable | What it is |
+| --- | --- |
+| `BILLING_ADMIN_EMAIL` | Where "payment to check" emails go (needs working mail settings) |
+| `MANUAL_PAY_ACCOUNT_TITLE` | Name on your accounts, shown to the payer (optional) |
+| `MANUAL_PAY_EASYPAISA` | Easypaisa account number |
+| `MANUAL_PAY_NAYAPAY` | NayaPay account number |
+| `MANUAL_PAY_JAZZCASH` | JazzCash account number |
+| `MANUAL_PAY_RAAST_ID` | Raast ID |
+| `MANUAL_PAY_BANK_NAME` / `MANUAL_PAY_BANK_IBAN` | Bank name and IBAN |
+| `BILLING_MANUAL_GRACE_DAYS` | Days after a paid month ends before the account moves to Free (default 3) |
+
+Run `php artisan migrate` once to create the `payment_requests` table.
+
+**Later: Safepay checkout.** Already built and tested. Once these are set, the upgrade button opens Safepay's checkout instead of the manual steps; plans paid manually keep running until their month ends.
 
 | Variable | Where to find it |
 | --- | --- |
