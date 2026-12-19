@@ -15,6 +15,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Vercel ends HTTPS at its proxy; trust its X-Forwarded-* headers so
+        // URLs (signed payment review links included) are built with https://.
+        $middleware->trustProxies(at: '*');
+
         $middleware->api(prepend: [
             ForceJsonResponse::class,
         ]);
