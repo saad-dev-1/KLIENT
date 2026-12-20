@@ -58,11 +58,12 @@ return [
         // clashes with AWS_* variables that hosting integrations add.
         'r2' => [
             'driver' => 's3',
-            'key' => env('R2_ACCESS_KEY_ID'),
-            'secret' => env('R2_SECRET_ACCESS_KEY'),
+            // trim(): a pasted value with a stray space breaks every signature.
+            'key' => trim((string) env('R2_ACCESS_KEY_ID')),
+            'secret' => trim((string) env('R2_SECRET_ACCESS_KEY')),
             'region' => 'auto',
-            'bucket' => env('R2_BUCKET'),
-            'endpoint' => env('R2_ENDPOINT'),
+            'bucket' => trim((string) env('R2_BUCKET')),
+            'endpoint' => rtrim(trim((string) env('R2_ENDPOINT')), '/'),
             'use_path_style_endpoint' => true,
             // Only send checksums when an operation needs them; R2 does not
             // accept every checksum header newer AWS SDKs add by default.

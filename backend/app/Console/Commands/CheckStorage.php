@@ -23,6 +23,7 @@ class CheckStorage extends Command
         $path = 'storage-check/'.Str::random(16).'.txt';
         $body = 'klient storage check '.now()->toIso8601String();
         $this->line("Disk: {$name}");
+        $this->describeKeys($name);
 
         try {
             $disk = Storage::disk($name);
@@ -47,6 +48,26 @@ class CheckStorage extends Command
             throw new \RuntimeException("{$label} returned false");
         }
         $this->line("  {$label}: ok");
+    }
+
+    /**
+     * For S3-style disks: the shape of the key and secret, never their values.
+     * R2 access key IDs are 32 hex characters and secrets 64; a token value
+     * (cfat_...) pasted as the secret is the usual mistake.
+     */
+    private function describeKeys(string $name): void
+    {
+        $config = config("filesystems.disks.{$name}");
+        if (($config['driver'] ?? null) !== 's3') {
+            return;
+        }
+
+        foreach (['key' => 'Access key ID', 'secret' => 'Secret access key'] as $field => $label) {
+            $value = (string) ($config[$field] ?? '');
+            $shape = $value === '' ? 'missing' : strlen($value).' characters, '.(ctype_xdigit($value) ? 'hex only' : 'NOT plain hex (check for a token value, quotes or hidden characters)');
+            $this->line("  {$label}: {$shape}");
+        }
+        $this->line('  Endpoint: '.($config['endpoint'] ?? 'default').' · bucket: '.($config['bucket'] ?? 'missing'));
     }
 
     /** The message plus the underlying S3/R2 error, which is usually the useful part. */
