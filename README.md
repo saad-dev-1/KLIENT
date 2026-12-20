@@ -55,7 +55,7 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 - Rate limits on login, password reset, public pages and email sending
 - Login tokens that expire, and file downloads only for the owner or through a valid share link
 - A one-click demo workspace that resets every night
-- 77 feature tests (billing, webhooks and manual payments included), Pint code style, ESLint, and GitHub Actions for both apps
+- 82 feature tests (billing, webhooks and manual payments included), Pint code style, ESLint, and GitHub Actions for both apps
 
 **Marketing site**
 - Landing page with a product tour of real screenshots and scroll-reveal animation that respects reduced motion
@@ -113,6 +113,7 @@ erDiagram
 - **Random 500s from the database cache.** Neon's pooled connection (PgBouncer in transaction mode) broke the rate limiter's cache transactions with `25P02 current transaction is aborted`. Switching to the direct connection fixed it.
 - **Slow requests.** The function ran in Mumbai while the database was in Virginia; pinning the function to `iad1` cut every query's round trip.
 - **No release step for migrations.** Vercel cannot run `php artisan migrate` on deploy, so on Vercel the first request of a new instance runs pending migrations (under a Postgres advisory lock) and leaves a flag in `/tmp`. Set `AUTO_MIGRATE=false` to turn this off.
+- **A broken APP_KEY failed quietly.** A key pasted from coloured terminal output began with an ANSI code, and Laravel only said "Unsupported cipher" on some requests. The app now refuses to boot with a clear message when APP_KEY has control characters or is not `base64:` plus a 32-byte key (artisan commands still run, so `key:generate` can fix it).
 - **No scheduler process.** Serverless has no `schedule:work`, so a secret-protected `/api/cron/daily` route runs the daily jobs and Vercel Cron calls it.
 - **Payments without a gateway.** Online gateways in Pakistan need an NTN before they go live, so Klient also takes manual payments. Nothing in the app trusts the user's word: a payment only switches a plan on after the owner confirms it from a signed, expiring link, the review page only shows the payment (confirming is a separate POST, so email link scanners cannot confirm it), and the same transaction ID cannot be used twice.
 - **Trusting payments.** The browser returning from Checkout proves nothing, so only Safepay's webhook, checked with an HMAC-SHA512 signature, can switch a plan on. Each checkout carries our own reference so the webhook can find the right user.

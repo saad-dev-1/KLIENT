@@ -16,6 +16,27 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * A malformed APP_KEY (pasted with a terminal colour code, quotes or a
+     * line break) only failed later as "Unsupported cipher". Fail at boot
+     * with a clear message instead. The console is left alone so that
+     * `php artisan key:generate` can still fix it.
+     */
+    public static function assertValidAppKey(string $key, bool $console = false): void
+    {
+        if ($console || $key === '') {
+            return;
+        }
+
+        if (preg_match('/[\x00-\x1F\x7F]/', $key)) {
+            throw new \RuntimeException('APP_KEY contains control characters (for example a terminal colour code). Set it to the plain output of: php artisan key:generate --show --no-ansi');
+        }
+
+        if (! str_starts_with($key, 'base64:') || strlen((string) base64_decode(substr($key, 7), true)) !== 32) {
+            throw new \RuntimeException('APP_KEY must look like base64:<44 characters> (a 32-byte key). Set it to the output of: php artisan key:generate --show --no-ansi');
+        }
+    }
+
     public function register(): void
     {
         //
@@ -23,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        self::assertValidAppKey((string) config('app.key'), $this->app->runningInConsole());
+
         // Vercel has no release step, so new migrations run on the first request.
         if (config('app.auto_migrate') && ! $this->app->runningInConsole()) {
             MigrateOnDeploy::run();
