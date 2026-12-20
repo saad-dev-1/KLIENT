@@ -23,6 +23,7 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 const Pricing = lazy(() => import('./pages/Pricing'));
 const Contact = lazy(() => import('./pages/Contact'));
 const InfoPage = lazy(() => import('./pages/InfoPage'));
+const AdminPayments = lazy(() => import('./pages/AdminPayments'));
 
 const infoPages = ['privacy', 'terms', 'refunds', 'security', 'about'];
 
@@ -36,6 +37,7 @@ const appRoutes = [
   { path: '/invoices', title: 'Invoices', element: <Invoices /> },
   { path: '/invoices/:id', title: 'Invoice Details', element: <InvoiceDetail /> },
   { path: '/settings', title: 'Settings', element: <Settings /> },
+  { path: '/admin/payments', title: 'Payments', element: <AdminPayments /> },
 ];
 
 function PageLoader() {

@@ -9,6 +9,7 @@
     <tr><td style="padding:6px 0;color:#64748b">Amount</td><td style="padding:6px 0"><strong>Rs {{ number_format($payment->amount) }}</strong></td></tr>
     <tr><td style="padding:6px 0;color:#64748b">Paid with</td><td style="padding:6px 0">{{ $method }}</td></tr>
     <tr><td style="padding:6px 0;color:#64748b">Transaction ID</td><td style="padding:6px 0;font-family:monospace">{{ $payment->reference }}</td></tr>
+    <tr><td style="padding:6px 0;color:#64748b">Sent</td><td style="padding:6px 0">{{ \App\Models\PaymentRequest::local($payment->created_at ?? now())->format('M j, Y g:i A T') }}</td></tr>
     <tr><td style="padding:6px 0;color:#64748b">Screenshot</td><td style="padding:6px 0">{{ $payment->proof_path ? 'Attached on the review page' : 'None' }}</td></tr>
   </table>
   <p style="margin:24px 0">

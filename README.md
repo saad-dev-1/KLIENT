@@ -40,8 +40,8 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 
 **Plans and billing**
 - **Free** (3 clients, 3 projects), **Pro** (Rs 1,499/month, unlimited) and **Business** (Rs 3,999/month) plans, enforced by the API with a `402` that the app answers with an upgrade dialog
-- **Payments right now: manual (Easypaisa / NayaPay / bank).** The user pays into one of the accounts shown in the upgrade dialog and sends the transaction ID (and an optional screenshot). The owner gets an email with a signed link, checks the statement and confirms; confirming switches the plan on for one month. Paying again adds a month on top. An unpaid month moves back to Free after a few days' grace
-- **Safepay checkout (built in, switched off for now):** subscriptions through Safepay's hosted checkout, with an HMAC-SHA512 signed webhook as the only thing that changes a plan; cancelling keeps the plan until the paid period ends. It turns on by itself once the Safepay keys are set, and then takes over from manual payments
+- **Payments right now: manual (Easypaisa / NayaPay / bank).** The user pays into one of the accounts shown in the upgrade dialog and sends the transaction ID (and an optional screenshot). The owner gets an email with a signed link, checks the statement and confirms, either from that link or from the **Payments** page in the app (only the `BILLING_ADMIN_EMAIL` account sees it, with pending / approved / rejected filters, the screenshot, and a confirm step before approving). Confirming switches the plan on for one month. Paying again adds a month on top. An unpaid month moves back to Free after a few days' grace
+- **Safepay checkout (built in, switched off for now):** subscriptions through Safepay's hosted checkout, with an HMAC-SHA512 signed webhook as the only thing that changes a plan; cancelling keeps the plan until the paid period ends. It turns on once the Safepay keys and plan IDs are set with `SAFEPAY_ENV=production`, and then takes over from manual payments. Sandbox keys never open checkout for real users while manual payments are set up
 - Pro extras: emailing invoices, weekly reminders for overdue invoices, and share pages without Klient branding
 - Business extras: your business name, brand colour and payment details on invoice PDFs and share pages
 
@@ -54,7 +54,7 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 - Rate limits on login, password reset, public pages and email sending
 - Login tokens that expire, and file downloads only for the owner or through a valid share link
 - A one-click demo workspace that resets every night
-- 59 feature tests (billing, webhooks and manual payments included), Pint code style, ESLint, and GitHub Actions for both apps
+- 68 feature tests (billing, webhooks and manual payments included), Pint code style, ESLint, and GitHub Actions for both apps
 
 **Marketing site**
 - Landing page with a product tour of real screenshots and scroll-reveal animation that respects reduced motion
@@ -111,6 +111,7 @@ erDiagram
 - **The API path disappeared on Vercel.** Laravel works out its base path from `SCRIPT_NAME`. With the entry file in `api/`, every `/api/...` route lost its prefix and returned 404, so `api/index.php` sets `SCRIPT_NAME` to `/index.php` before booting Laravel.
 - **Random 500s from the database cache.** Neon's pooled connection (PgBouncer in transaction mode) broke the rate limiter's cache transactions with `25P02 current transaction is aborted`. Switching to the direct connection fixed it.
 - **Slow requests.** The function ran in Mumbai while the database was in Virginia; pinning the function to `iad1` cut every query's round trip.
+- **No release step for migrations.** Vercel cannot run `php artisan migrate` on deploy, so on Vercel the first request of a new instance runs pending migrations (under a Postgres advisory lock) and leaves a flag in `/tmp`. Set `AUTO_MIGRATE=false` to turn this off.
 - **No scheduler process.** Serverless has no `schedule:work`, so a secret-protected `/api/cron/daily` route runs the daily jobs and Vercel Cron calls it.
 - **Payments without a gateway.** Online gateways in Pakistan need an NTN before they go live, so Klient also takes manual payments. Nothing in the app trusts the user's word: a payment only switches a plan on after the owner confirms it from a signed, expiring link, the review page only shows the payment (confirming is a separate POST, so email link scanners cannot confirm it), and the same transaction ID cannot be used twice.
 - **Trusting payments.** The browser returning from Checkout proves nothing, so only Safepay's webhook, checked with an HMAC-SHA512 signature, can switch a plan on. Each checkout carries our own reference so the webhook can find the right user.
@@ -167,7 +168,7 @@ Klient has two ways to take payments. Without either, the app runs normally and 
 
 | Variable | What it is |
 | --- | --- |
-| `BILLING_ADMIN_EMAIL` | Where "payment to check" emails go (needs working mail settings) |
+| `BILLING_ADMIN_EMAIL` | Where "payment to check" emails go (needs working mail settings). This account also gets the Payments page in the app |
 | `MANUAL_PAY_ACCOUNT_TITLE` | Name on your accounts, shown to the payer (optional) |
 | `MANUAL_PAY_EASYPAISA` | Easypaisa account number |
 | `MANUAL_PAY_NAYAPAY` | NayaPay account number |
@@ -175,10 +176,11 @@ Klient has two ways to take payments. Without either, the app runs normally and 
 | `MANUAL_PAY_RAAST_ID` | Raast ID |
 | `MANUAL_PAY_BANK_NAME` / `MANUAL_PAY_BANK_IBAN` | Bank name and IBAN |
 | `BILLING_MANUAL_GRACE_DAYS` | Days after a paid month ends before the account moves to Free (default 3) |
+| `APP_DISPLAY_TIMEZONE` | Zone for times on the review page, emails and the Payments page (default `Asia/Karachi`); times are still stored in UTC |
 
-Run `php artisan migrate` once to create the `payment_requests` table.
+The `payment_requests` table comes from a migration. On Vercel it runs by itself after the deploy; elsewhere run `php artisan migrate`.
 
-**Later: Safepay checkout.** Already built and tested. Once these are set, the upgrade button opens Safepay's checkout instead of the manual steps; plans paid manually keep running until their month ends.
+**Later: Safepay checkout.** Already built and tested. Once these are set and `SAFEPAY_ENV` is `production`, the upgrade button opens Safepay's checkout instead of the manual steps; plans paid manually keep running until their month ends.
 
 | Variable | Where to find it |
 | --- | --- |
@@ -187,6 +189,21 @@ Run `php artisan migrate` once to create the `payment_requests` table.
 | `SAFEPAY_SECRET_KEY` | Same page, the secret key |
 | `SAFEPAY_WEBHOOK_SECRET` | Developers → Endpoints → your endpoint `https://<api>/api/safepay/webhook` → shared secret |
 | `SAFEPAY_PLAN_PRO` / `SAFEPAY_PLAN_BUSINESS` | Subscriptions → Plans (`plan_...`) |
+
+## File storage
+
+Project attachments and payment screenshots go to the disk named by `ATTACHMENTS_DISK` (default `local`). On Vercel only `/tmp` is writable and it is wiped, so production should use S3 or any S3-compatible store such as Cloudflare R2 (the S3 driver is already installed):
+
+| Variable | Value |
+| --- | --- |
+| `ATTACHMENTS_DISK` | `s3` |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | An access key for the bucket |
+| `AWS_DEFAULT_REGION` | The bucket's region (`auto` on R2) |
+| `AWS_BUCKET` | The bucket name (keep it private) |
+| `AWS_ENDPOINT` | Only for S3-compatible stores, e.g. `https://<account-id>.r2.cloudflarestorage.com` |
+| `AWS_USE_PATH_STYLE_ENDPOINT` | `true` on R2 |
+
+Files are always served through the API (owner, share link or signed link), never from a public bucket URL.
 
 ## License
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AdminPaymentController;
 use App\Http\Controllers\Api\AttachmentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
@@ -73,6 +74,14 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::post('/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:10,1');
     Route::post('/billing/cancel', [BillingController::class, 'cancel'])->middleware('throttle:10,1');
     Route::post('/billing/manual', [ManualPaymentController::class, 'store'])->middleware('throttle:5,1');
+
+    // The owner's Payments page (only the BILLING_ADMIN_EMAIL account).
+    Route::prefix('admin/payments')->group(function () {
+        Route::get('/', [AdminPaymentController::class, 'index']);
+        Route::post('/{payment}/approve', [AdminPaymentController::class, 'approve'])->middleware('throttle:30,1');
+        Route::post('/{payment}/reject', [AdminPaymentController::class, 'reject'])->middleware('throttle:30,1');
+        Route::get('/{payment}/proof-link', [AdminPaymentController::class, 'proofLink']);
+    });
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
 

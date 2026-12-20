@@ -16,6 +16,9 @@ return [
     'demo_enabled' => (bool) env('DEMO_ENABLED', false),
 
     // Run pending migrations on the first request after a deploy (on by default on Vercel).
+    // Timestamps are stored in UTC; pages and emails show them in this zone.
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Asia/Karachi'),
+
     'auto_migrate' => (bool) env('AUTO_MIGRATE', (bool) env('VERCEL')),
     'demo_email' => env('DEMO_EMAIL', 'demo@klient.app'),
 

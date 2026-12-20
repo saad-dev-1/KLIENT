@@ -57,6 +57,22 @@ class User extends Authenticatable
         return $this->isPaid();
     }
 
+    /** Sent with the user so the app knows to show the Payments page. */
+    protected $appends = ['is_billing_owner'];
+
+    /** The owner who confirms manual payments (BILLING_ADMIN_EMAIL). */
+    public function isBillingOwner(): bool
+    {
+        $owner = config('billing.manual.admin_email');
+
+        return filled($owner) && strcasecmp((string) $this->email, (string) $owner) === 0;
+    }
+
+    protected function getIsBillingOwnerAttribute(): bool
+    {
+        return $this->isBillingOwner();
+    }
+
     public function isPaid(): bool
     {
         return ($this->plan ?: 'free') !== 'free';

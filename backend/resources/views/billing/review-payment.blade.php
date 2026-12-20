@@ -31,11 +31,11 @@
   <table>
     <tr><td>Status</td><td><span class="badge {{ $payment->status }}">{{ $payment->status }}</span></td></tr>
     <tr><td>User</td><td>{{ $payment->user->name }}<br><span style="color:#94a3b8">{{ $payment->user->email }}</span></td></tr>
-    <tr><td>Current plan</td><td>{{ ucfirst($payment->user->plan) }}@if($payment->user->plan_renews_at) · until {{ $payment->user->plan_renews_at->format('M j, Y') }}@endif</td></tr>
+    <tr><td>Current plan</td><td>{{ ucfirst($payment->user->plan) }}@if($payment->user->plan_renews_at) · until {{ \App\Models\PaymentRequest::local($payment->user->plan_renews_at)->format('M j, Y') }}@endif</td></tr>
     <tr><td>Amount</td><td><strong>Rs {{ number_format($payment->amount) }}</strong></td></tr>
     <tr><td>Paid with</td><td>{{ $method }}</td></tr>
     <tr><td>Transaction ID</td><td class="mono">{{ $payment->reference }}</td></tr>
-    <tr><td>Sent</td><td>{{ $payment->created_at->format('M j, Y g:i A') }}</td></tr>
+    <tr><td>Sent</td><td>{{ \App\Models\PaymentRequest::local($payment->created_at)->format('M j, Y g:i A T') }}</td></tr>
     <tr><td>Screenshot</td><td>@if($proofUrl)<a href="{{ $proofUrl }}" target="_blank" rel="noopener">Open screenshot</a>@else None @endif</td></tr>
     @if($payment->note)<tr><td>Note</td><td>{{ $payment->note }}</td></tr>@endif
   </table>

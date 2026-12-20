@@ -9,6 +9,7 @@ import {
   LogOut,
   X,
   Sparkles,
+  Wallet,
 } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
 import PlanBadge from '../ui/PlanBadge';
@@ -25,6 +26,8 @@ const navItems = [
 
 export default function Sidebar({ isOpen, onClose }) {
   const { user, logout } = useAuth();
+  // Only the owner who confirms manual payments sees the Payments page.
+  const items = user?.is_billing_owner ? [...navItems, { to: '/admin/payments', icon: Wallet, label: 'Payments' }] : navItems;
 
   const isTopPlan = user?.plan === 'business';
   const upgradeTo = nextPlan(user?.plan);
@@ -79,7 +82,7 @@ export default function Sidebar({ isOpen, onClose }) {
             Workspace
           </p>
           <div className="space-y-1">
-            {navItems.map((item) => (
+            {items.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}

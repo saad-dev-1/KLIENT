@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\PaymentRequest;
+use App\Services\ManualPayments;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+
+/**
+ * The owner's Payments page: every manual payment, with Confirm and Reject.
+ * The same actions as the signed email link, for when an email is missed or
+ * its link has expired. Only the BILLING_ADMIN_EMAIL account may use it.
+ */
+class AdminPaymentController extends Controller
+{
+    public function __construct(private ManualPayments $manual) {}
+
+    public function index(Request $request)
+    {
+        $this->ownerOnly($request);
+
+        $status = $request->query('status', 'pending');
+        abort_unless(in_array($status, ['pending', 'approved', 'rejected', 'all'], true), 422, 'Unknown status.');
+
+        $payments = PaymentRequest::with('user')
+            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->latest()
+            ->paginate(25);
+
+        $counts = PaymentRequest::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        return response()->json([
+            'data' => $payments->getCollection()->map->adminSummary()->values(),
+            'meta' => [
+                'current_page' => $payments->currentPage(),
+                'last_page' => $payments->lastPage(),
+                'total' => $payments->total(),
+            ],
+            'counts' => [
+                'pending' => (int) ($counts['pending'] ?? 0),
+                'approved' => (int) ($counts['approved'] ?? 0),
+                'rejected' => (int) ($counts['rejected'] ?? 0),
+            ],
+            'timezone' => config('app.display_timezone'),
+        ]);
+    }
+
+    public function approve(Request $request, PaymentRequest $payment)
+    {
+        $this->ownerOnly($request);
+
+        if (! $this->manual->approve($payment)) {
+            return response()->json(['message' => 'This payment was already '.$payment->fresh()->status.'.'], 409);
+        }
+
+        return response()->json([
+            'message' => 'Payment confirmed. The plan is now active.',
+            'payment' => $payment->fresh('user')->adminSummary(),
+        ]);
+    }
+
+    public function reject(Request $request, PaymentRequest $payment)
+    {
+        $this->ownerOnly($request);
+
+        $data = $request->validate(['note' => 'nullable|string|max:200']);
+        $note = trim((string) ($data['note'] ?? '')) ?: null;
+
+        if (! $this->manual->reject($payment, $note)) {
+            return response()->json(['message' => 'This payment was already '.$payment->fresh()->status.'.'], 409);
+        }
+
+        return response()->json([
+            'message' => 'Payment rejected. The user has been told.',
+            'payment' => $payment->fresh('user')->adminSummary(),
+        ]);
+    }
+
+    /** A short-lived signed link to the screenshot, so it opens in a new tab. */
+    public function proofLink(Request $request, PaymentRequest $payment)
+    {
+        $this->ownerOnly($request);
+
+        $disk = Storage::disk(config('filesystems.attachments_disk'));
+        abort_unless($payment->proof_path && $disk->exists($payment->proof_path), 404, 'The screenshot is no longer stored.');
+
+        return response()->json([
+            'url' => URL::temporarySignedRoute('billing.manual.proof', now()->addMinutes(10), ['payment' => $payment->id]),
+            'name' => 'payment-'.$payment->id.'.'.Str::afterLast($payment->proof_path, '.'),
+        ]);
+    }
+
+    private function ownerOnly(Request $request): void
+    {
+        abort_unless($request->user()?->isBillingOwner(), 403, 'Only the owner can see payments.');
+    }
+}

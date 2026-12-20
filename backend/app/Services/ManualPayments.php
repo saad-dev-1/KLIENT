@@ -74,7 +74,7 @@ class ManualPayments
 
             $name = config("billing.plans.{$payment->plan}.name");
             Activity::log($user->id, 'billing', 'upgraded',
-                "Payment confirmed. Klient {$name} is active until ".$user->plan_renews_at->format('M j, Y'));
+                "Payment confirmed. Klient {$name} is active until ".PaymentRequest::local($user->plan_renews_at)->format('M j, Y'));
 
             return true;
         });

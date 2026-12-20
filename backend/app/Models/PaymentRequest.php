@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -30,6 +31,28 @@ class PaymentRequest extends Model
     public function isPending(): bool
     {
         return $this->status === 'pending';
+    }
+
+    /** The given time as it is shown to people (config app.display_timezone). */
+    public static function local(?CarbonInterface $time): ?CarbonInterface
+    {
+        return $time?->copy()->timezone(config('app.display_timezone'));
+    }
+
+    /** What the owner sees on the Payments page. */
+    public function adminSummary(): array
+    {
+        return $this->summary() + [
+            'currency' => $this->currency,
+            'reviewed_at' => $this->reviewed_at,
+            'has_proof' => (bool) $this->proof_path,
+            'user' => $this->user ? [
+                'id' => $this->user->id,
+                'name' => $this->user->name,
+                'email' => $this->user->email,
+                'plan' => $this->user->plan,
+            ] : null,
+        ];
     }
 
     /** What the app shows the user about their own payment. */
