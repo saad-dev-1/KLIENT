@@ -193,18 +193,16 @@ The `payment_requests` table comes from a migration. On Vercel it runs by itself
 
 ## File storage
 
-Project attachments and payment screenshots go to the disk named by `ATTACHMENTS_DISK` (default `local`). On Vercel only `/tmp` is writable and it is wiped, so production should use S3 or any S3-compatible store such as Cloudflare R2 (the S3 driver is already installed):
+Project attachments and payment screenshots go to the disk named by `ATTACHMENTS_DISK` (default `local`). On Vercel only `/tmp` is writable and it is wiped, so production uses **Cloudflare R2** (S3-compatible, private bucket). The `r2` disk has its own variable names, so it never clashes with `AWS_*` variables that hosting integrations add:
 
 | Variable | Value |
 | --- | --- |
-| `ATTACHMENTS_DISK` | `s3` |
-| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | An access key for the bucket |
-| `AWS_DEFAULT_REGION` | The bucket's region (`auto` on R2) |
-| `AWS_BUCKET` | The bucket name (keep it private) |
-| `AWS_ENDPOINT` | Only for S3-compatible stores, e.g. `https://<account-id>.r2.cloudflarestorage.com` |
-| `AWS_USE_PATH_STYLE_ENDPOINT` | `true` on R2 |
+| `ATTACHMENTS_DISK` | `r2` |
+| `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | An R2 API token with Object Read & Write on the bucket |
+| `R2_BUCKET` | The bucket name, e.g. `klient-files` |
+| `R2_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
 
-Files are always served through the API (owner, share link or signed link), never from a public bucket URL.
+Plain AWS S3 works too: set `ATTACHMENTS_DISK=s3` and the usual `AWS_*` variables. Files are always served through the API (owner, share link or signed link), never from a public bucket URL.
 
 ## License
 
