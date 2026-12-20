@@ -83,6 +83,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('/{payment}/proof-link', [AdminPaymentController::class, 'proofLink']);
     });
     Route::get('/admin/storage-check', [AdminPaymentController::class, 'storageCheck'])->middleware('throttle:5,1');
+    Route::post('/admin/mail-test', [AdminPaymentController::class, 'mailTest'])->middleware('throttle:3,1');
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
 

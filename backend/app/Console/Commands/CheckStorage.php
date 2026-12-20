@@ -37,6 +37,15 @@ class CheckStorage extends Command
             return self::FAILURE;
         }
 
+        // How many stored files there are, e.g. to see the demo reset clear them.
+        try {
+            foreach (['attachments', 'payment-proofs'] as $folder) {
+                $this->line('  files in '.$folder.'/: '.count($disk->allFiles($folder)));
+            }
+        } catch (Throwable $e) {
+            $this->line('  could not count files: '.class_basename($e));
+        }
+
         $this->info('Storage works.');
 
         return self::SUCCESS;

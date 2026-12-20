@@ -3,13 +3,17 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\TestMail;
 use App\Models\PaymentRequest;
 use App\Services\ManualPayments;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * The owner's Payments page: every manual payment, with Confirm and Reject.
@@ -107,6 +111,58 @@ class AdminPaymentController extends Controller
             'disk' => config('filesystems.attachments_disk'),
             'output' => trim(Artisan::output()),
         ], $code === 0 ? 200 : 500);
+    }
+
+    /**
+     * Sends one real email to the owner address only, to check the mail
+     * settings. On failure it returns the mailer's own error, with the
+     * password removed in case a server ever echoes it back.
+     */
+    public function mailTest(Request $request)
+    {
+        $this->ownerOnly($request);
+
+        $to = (string) config('billing.manual.admin_email');
+        $mailer = (string) config('mail.default');
+        $details = [
+            'to' => $to,
+            'mailer' => $mailer,
+            'host' => config("mail.mailers.{$mailer}.host"),
+            'port' => config("mail.mailers.{$mailer}.port"),
+            'from' => config('mail.from.address'),
+        ];
+
+        try {
+            Mail::to($to)->send(new TestMail);
+        } catch (Throwable $e) {
+            $error = $this->withoutSecrets(class_basename($e).': '.$e->getMessage());
+            Log::warning('Mail test failed: '.$error);
+
+            return response()->json(['ok' => false, 'error' => $error] + $details, 500);
+        }
+
+        return response()->json(['ok' => true, 'message' => "Sent. Check the inbox (and spam) of {$to}."] + $details);
+    }
+
+    private function withoutSecrets(string $text): string
+    {
+        $password = (string) config('mail.mailers.smtp.password');
+        $username = (string) config('mail.mailers.smtp.username');
+        if ($password === '') {
+            return $text;
+        }
+
+        // The password as typed, without spaces, and inside SMTP AUTH strings.
+        foreach (array_unique([
+            $password,
+            str_replace(' ', '', $password),
+            base64_encode($password),
+            base64_encode("\0{$username}\0{$password}"),
+        ]) as $secret) {
+            $text = str_replace($secret, '[hidden]', $text);
+        }
+
+        return $text;
     }
 
     private function ownerOnly(Request $request): void

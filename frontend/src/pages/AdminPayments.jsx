@@ -44,6 +44,8 @@ export default function AdminPayments() {
   const [busy, setBusy] = useState(false);
   const [storage, setStorage] = useState(null);
   const [checking, setChecking] = useState(false);
+  const [mail, setMail] = useState(null);
+  const [mailing, setMailing] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -113,6 +115,17 @@ export default function AdminPayments() {
       setStorage({ ok: false, output: getErrorMessage(err, 'The check could not run') });
     } finally {
       setChecking(false);
+    }
+  };
+
+  const sendTestEmail = async () => {
+    setMailing(true);
+    try {
+      setMail(await adminPaymentsApi.mailTest());
+    } catch (err) {
+      setMail({ ok: false, error: getErrorMessage(err, 'The test could not run') });
+    } finally {
+      setMailing(false);
     }
   };
 
@@ -249,6 +262,24 @@ export default function AdminPayments() {
         {storage && (
           <pre className={`mt-3 p-3 rounded-xl text-xs whitespace-pre-wrap break-all ${storage.ok ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300'}`}>
             {storage.output}
+          </pre>
+        )}
+      </section>
+
+      <section className={`${cardClass} mt-3 p-4 sm:p-5`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="font-bold text-slate-900 dark:text-white">Email</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Sends one test email to the owner address, with the same settings as payment and invoice emails.</p>
+          </div>
+          <button type="button" onClick={sendTestEmail} disabled={mailing} className={`${secondaryButton} !px-3 !py-2 self-start`}>
+            {mailing && <Loader2 size={15} className="animate-spin" />} Send test email
+          </button>
+        </div>
+        {mail && (
+          <pre className={`mt-3 p-3 rounded-xl text-xs whitespace-pre-wrap break-all ${mail.ok ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300'}`}>
+            {mail.ok ? mail.message : mail.error}
+            {mail.mailer && `\nMailer: ${mail.mailer} · ${mail.host ?? '-'}:${mail.port ?? '-'} · from ${mail.from ?? '-'} · to ${mail.to}`}
           </pre>
         )}
       </section>
