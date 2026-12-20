@@ -40,7 +40,8 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 
 **Plans and billing**
 - **Free** (3 clients, 3 projects), **Pro** (Rs 1,499/month, unlimited) and **Business** (Rs 3,999/month) plans, enforced by the API with a `402` that the app answers with an upgrade dialog
-- **Payments right now: manual (Easypaisa / NayaPay / bank).** The user pays into one of the accounts shown in the upgrade dialog and sends the transaction ID (and an optional screenshot). The owner gets an email with a signed link, checks the statement and confirms, either from that link or from the **Payments** page in the app (only the `BILLING_ADMIN_EMAIL` account sees it, with pending / approved / rejected filters, the screenshot, and a confirm step before approving). Confirming switches the plan on for one month. Paying again adds a month on top. An unpaid month moves back to Free after a few days' grace
+- **Payments right now: manual (Easypaisa / NayaPay / bank).** The user pays into one of the accounts shown in the upgrade dialog and sends the transaction ID (and an optional screenshot). The owner gets an email with a signed link, checks the statement and confirms, either from that link or from the **Payments** page in the app (only the `BILLING_ADMIN_EMAIL` account sees it, with pending / approved / rejected filters, the screenshot, and a confirm step before approving). Confirming switches the plan on for one month. The user gets an email either way (confirmed, or rejected with the owner's note). Paying again adds a month on top. Nothing renews by itself: users get an email and an in-app notice 2–3 days before their month ends, and an unpaid month moves back to Free after a few days' grace
+- **Pakistan only for now.** Plans are priced and paid in **PKR** through Easypaisa and NayaPay, so for now only users with a Pakistani wallet can buy a plan. International card payments come with Safepay later. This is only about paying for Klient: users still invoice their own clients in any of six currencies
 - **Safepay checkout (built in, switched off for now):** subscriptions through Safepay's hosted checkout, with an HMAC-SHA512 signed webhook as the only thing that changes a plan; cancelling keeps the plan until the paid period ends. It turns on once the Safepay keys and plan IDs are set with `SAFEPAY_ENV=production`, and then takes over from manual payments. Sandbox keys never open checkout for real users while manual payments are set up
 - Pro extras: emailing invoices, weekly reminders for overdue invoices, and share pages without Klient branding
 - Business extras: your business name, brand colour and payment details on invoice PDFs and share pages
@@ -54,7 +55,7 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 - Rate limits on login, password reset, public pages and email sending
 - Login tokens that expire, and file downloads only for the owner or through a valid share link
 - A one-click demo workspace that resets every night
-- 68 feature tests (billing, webhooks and manual payments included), Pint code style, ESLint, and GitHub Actions for both apps
+- 73 feature tests (billing, webhooks and manual payments included), Pint code style, ESLint, and GitHub Actions for both apps
 
 **Marketing site**
 - Landing page with a product tour of real screenshots and scroll-reveal animation that respects reduced motion
@@ -164,7 +165,7 @@ cd frontend && npm run lint && npm run build
 
 Klient has two ways to take payments. Without either, the app runs normally and the upgrade button explains that payments are not live yet.
 
-**Currently live: manual payments (Easypaisa / NayaPay / bank).** Online checkout through Safepay needs an NTN for live payments, so for now users pay by transfer and the owner confirms each payment from an email. Set these on the API; an account left empty is not shown.
+**Currently live: manual payments (Easypaisa / NayaPay / bank), in PKR, for users in Pakistan.** Online checkout through Safepay needs an NTN for live payments, so for now users pay by transfer and the owner confirms each payment from an email. Set these on the API; an account left empty is not shown.
 
 | Variable | What it is |
 | --- | --- |

@@ -330,7 +330,7 @@ export default function Home() {
             <div data-reveal className="text-center max-w-2xl mx-auto mb-16">
               <p className={eyebrow}>Pricing</p>
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">Start free. Upgrade when you grow.</h2>
-              <p className={`text-lg font-medium ${muted}`}>Simple monthly pricing in USD. Cancel any time.</p>
+              <p className={`text-lg font-medium ${muted}`}>Simple monthly pricing in PKR. No automatic charges.</p>
             </div>
 
             <PricingPlans />

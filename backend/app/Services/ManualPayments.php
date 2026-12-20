@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Mail\PaymentReviewedMail;
 use App\Models\Activity;
 use App\Models\PaymentRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
+use Throwable;
 
 /**
  * Bank transfer and wallet payments that the owner confirms by hand.
@@ -49,7 +52,7 @@ class ManualPayments
 
     public function approve(PaymentRequest $payment): bool
     {
-        return DB::transaction(function () use ($payment) {
+        $ok = DB::transaction(function () use ($payment) {
             $payment = PaymentRequest::whereKey($payment->id)->lockForUpdate()->first();
             if (! $payment || ! $payment->isPending()) {
                 return false;
@@ -78,6 +81,12 @@ class ManualPayments
 
             return true;
         });
+
+        if ($ok) {
+            $this->tellUser($payment);
+        }
+
+        return $ok;
     }
 
     public function reject(PaymentRequest $payment, ?string $note): bool
@@ -92,6 +101,23 @@ class ManualPayments
         Activity::log($payment->user_id, 'billing', 'payment_rejected',
             "Your payment for Klient {$name} could not be confirmed".($note ? ": {$note}" : '. Please check the transaction ID and try again.'));
 
+        $this->tellUser($payment);
+
         return true;
+    }
+
+    /** Emails the user the outcome. A mail failure never undoes the review. */
+    private function tellUser(PaymentRequest $payment): void
+    {
+        $payment = $payment->fresh('user');
+        if (! $payment?->user) {
+            return;
+        }
+
+        try {
+            Mail::to($payment->user->email)->send(new PaymentReviewedMail($payment));
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 }

@@ -22,8 +22,9 @@ const ROWS = [
 
 const FAQ = [
   ['Is the Free plan really free?', 'Yes. Free has no time limit and needs no card. It suits freelancers with a few clients, and trying Klient with real work.'],
-  ['How do payments work?', `Pro is ${formatPrice(planById('pro').price)} and Business is ${formatPrice(planById('business').price)} a month. You pay on a secure checkout page; Klient never sees or stores your card details.`],
-  ['Can I cancel any time?', 'Yes. Open Settings, then Plan & billing, then Manage subscription. You keep your plan until the end of the month you paid for, then move back to Free.'],
+  ['How do payments work?', `Pro is ${formatPrice(planById('pro').price)} and Business is ${formatPrice(planById('business').price)} a month. Right now you pay by Easypaisa or NayaPay: send the payment, enter the transaction ID, and your plan switches on as soon as we confirm it. There are no automatic charges.`],
+  ['Can I pay from outside Pakistan?', 'Not yet. Plans are paid in PKR through Easypaisa and NayaPay, so you need a Pakistani wallet for now. Card payments are planned. Your own invoices to clients can still be in any of six currencies.'],
+  ['Can I cancel any time?', 'Yes. Nothing renews by itself: if you do not pay for the next month, you keep your plan until the month you paid for ends (plus a few days of grace), then move back to Free. We remind you a few days before.'],
   ['What happens to my data if I go back to Free?', 'Nothing is deleted. You can still open and edit everything; you just cannot add clients or projects past the Free limits.'],
   ['Do my clients need an account?', 'No. Clients open the project link in any browser. They can follow progress, download files and approve the work without signing up.'],
   ['Do you offer refunds?', 'If something went wrong, contact us within 14 days of a payment and we will make it right. See the refund policy for details.'],

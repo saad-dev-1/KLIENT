@@ -10,6 +10,7 @@ Schedule::command('invoices:send-reminders')->dailyAt('09:00');
 
 // Cancelled plans end when the period already paid for is over.
 Schedule::command('billing:expire')->dailyAt('00:20');
+Schedule::command('billing:remind-ending')->dailyAt('05:00');
 
 // Remove expired API tokens.
 Schedule::command('sanctum:prune-expired --hours=24')->daily();

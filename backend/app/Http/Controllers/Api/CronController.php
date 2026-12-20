@@ -21,9 +21,10 @@ class CronController extends Controller
             abort(404);
         }
 
-        $ran = ['invoices:mark-overdue', 'invoices:send-reminders', 'billing:expire', 'sanctum:prune-expired'];
+        $ran = ['invoices:mark-overdue', 'invoices:send-reminders', 'billing:expire', 'billing:remind-ending', 'sanctum:prune-expired'];
         Artisan::call('invoices:mark-overdue');
         Artisan::call('billing:expire');
+        Artisan::call('billing:remind-ending');
         Artisan::call('invoices:send-reminders');
         Artisan::call('sanctum:prune-expired', ['--hours' => 24]);
 
