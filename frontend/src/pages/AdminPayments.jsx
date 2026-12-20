@@ -42,6 +42,8 @@ export default function AdminPayments() {
   const [rejecting, setRejecting] = useState(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [storage, setStorage] = useState(null);
+  const [checking, setChecking] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -100,6 +102,17 @@ export default function AdminPayments() {
     } catch (err) {
       tab?.close();
       toast.error(getErrorMessage(err, 'The screenshot is not available'));
+    }
+  };
+
+  const checkStorage = async () => {
+    setChecking(true);
+    try {
+      setStorage(await adminPaymentsApi.storageCheck());
+    } catch (err) {
+      setStorage({ ok: false, output: getErrorMessage(err, 'The check could not run') });
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -222,6 +235,23 @@ export default function AdminPayments() {
           )}
         </div>
       )}
+
+      <section className={`${cardClass} mt-8 p-4 sm:p-5`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="font-bold text-slate-900 dark:text-white">File storage</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Writes, reads and deletes a small test file, for screenshots and attachments.</p>
+          </div>
+          <button type="button" onClick={checkStorage} disabled={checking} className={`${secondaryButton} !px-3 !py-2 self-start`}>
+            {checking && <Loader2 size={15} className="animate-spin" />} Check file storage
+          </button>
+        </div>
+        {storage && (
+          <pre className={`mt-3 p-3 rounded-xl text-xs whitespace-pre-wrap break-all ${storage.ok ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300'}`}>
+            {storage.output}
+          </pre>
+        )}
+      </section>
 
       <ConfirmModal
         isOpen={!!approving}

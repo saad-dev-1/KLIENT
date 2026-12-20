@@ -7,4 +7,7 @@ export const adminPaymentsApi = {
   approve: (id) => api.post(`/admin/payments/${id}/approve`).then((r) => r.data),
   reject: (id, note) => api.post(`/admin/payments/${id}/reject`, { note }).then((r) => r.data),
   proofLink: (id) => api.get(`/admin/payments/${id}/proof-link`).then((r) => r.data),
+  /** Writes, reads and deletes a test file; answers 500 with the error when storage fails. */
+  storageCheck: () =>
+    api.get('/admin/storage-check', { validateStatus: (s) => s === 200 || s === 500 }).then((r) => r.data),
 };
