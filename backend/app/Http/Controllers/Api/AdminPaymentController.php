@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PaymentRequest;
 use App\Services\ManualPayments;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -92,6 +93,20 @@ class AdminPaymentController extends Controller
             'url' => URL::temporarySignedRoute('billing.manual.proof', now()->addMinutes(10), ['payment' => $payment->id]),
             'name' => 'payment-'.$payment->id.'.'.Str::afterLast($payment->proof_path, '.'),
         ]);
+    }
+
+    /** Runs storage:check on the attachments disk, for hosts without a shell. */
+    public function storageCheck(Request $request)
+    {
+        $this->ownerOnly($request);
+
+        $code = Artisan::call('storage:check');
+
+        return response()->json([
+            'ok' => $code === 0,
+            'disk' => config('filesystems.attachments_disk'),
+            'output' => trim(Artisan::output()),
+        ], $code === 0 ? 200 : 500);
     }
 
     private function ownerOnly(Request $request): void

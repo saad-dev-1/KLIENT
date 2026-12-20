@@ -55,7 +55,7 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 - Rate limits on login, password reset, public pages and email sending
 - Login tokens that expire, and file downloads only for the owner or through a valid share link
 - A one-click demo workspace that resets every night
-- 73 feature tests (billing, webhooks and manual payments included), Pint code style, ESLint, and GitHub Actions for both apps
+- 77 feature tests (billing, webhooks and manual payments included), Pint code style, ESLint, and GitHub Actions for both apps
 
 **Marketing site**
 - Landing page with a product tour of real screenshots and scroll-reveal animation that respects reduced motion
@@ -201,6 +201,8 @@ Project attachments and payment screenshots go to the disk named by `ATTACHMENTS
 | `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` | An R2 API token with Object Read & Write on the bucket |
 | `R2_BUCKET` | The bucket name, e.g. `klient-files` |
 | `R2_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
+
+To test the connection, run `php artisan storage:check` (writes, reads and deletes one small file and prints the exact error), or, where there is no shell (Vercel), open `GET /api/admin/storage-check` signed in as the `BILLING_ADMIN_EMAIL` account. If storage fails, uploads return `503` and no attachment or payment row is saved.
 
 Plain AWS S3 works too: set `ATTACHMENTS_DISK=s3` and the usual `AWS_*` variables. Files are always served through the API (owner, share link or signed link), never from a public bucket URL.
 

@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Throwable;
 
 class AttachmentController extends Controller
 {
@@ -60,11 +62,21 @@ class AttachmentController extends Controller
         }
 
         $extension = strtolower($file->getClientOriginalExtension());
-        $path = $file->storeAs(
-            'attachments/'.$project->id,
-            Str::random(40).'.'.$extension,
-            $this->disk()
-        );
+        try {
+            $path = $file->storeAs(
+                'attachments/'.$project->id,
+                Str::random(40).'.'.$extension,
+                $this->disk()
+            );
+        } catch (Throwable $e) {
+            report($e);
+            $path = false;
+        }
+
+        // No row for a file that never reached storage.
+        if (! $path) {
+            return response()->json(['message' => 'The file could not be saved. Please try again in a minute.'], 503);
+        }
 
         $attachment = $project->attachments()->create([
             'user_id' => $request->user()->id,
@@ -95,13 +107,21 @@ class AttachmentController extends Controller
 
         $disk = Storage::disk($this->disk());
 
-        if (! $disk->exists($attachment->path)) {
-            abort(404, 'File not found.');
-        }
+        try {
+            if (! $disk->exists($attachment->path)) {
+                abort(404, 'File not found.');
+            }
 
-        return $disk->download($attachment->path, $attachment->original_name, [
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+            return $disk->download($attachment->path, $attachment->original_name, [
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        } catch (HttpException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json(['message' => 'The file storage is not reachable right now. Please try again in a minute.'], 503);
+        }
     }
 
     public function destroy(Request $request, Attachment $attachment)

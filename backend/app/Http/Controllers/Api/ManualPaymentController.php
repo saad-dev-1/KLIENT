@@ -62,13 +62,24 @@ class ManualPaymentController extends Controller
             ], 422);
         }
 
-        $proofPath = $request->hasFile('proof')
-            ? $request->file('proof')->storeAs(
-                'payment-proofs/'.$user->id,
-                Str::random(40).'.'.strtolower($request->file('proof')->extension()),
-                config('filesystems.attachments_disk')
-            )
-            : null;
+        $proofPath = null;
+        if ($request->hasFile('proof')) {
+            try {
+                $proofPath = $request->file('proof')->storeAs(
+                    'payment-proofs/'.$user->id,
+                    Str::random(40).'.'.strtolower($request->file('proof')->extension()),
+                    config('filesystems.attachments_disk')
+                );
+            } catch (Throwable $e) {
+                report($e);
+                $proofPath = false;
+            }
+
+            // Do not record a payment whose screenshot never reached storage.
+            if (! $proofPath) {
+                return response()->json(['message' => 'The screenshot could not be saved. Please try again, or send the payment without it.'], 503);
+            }
+        }
 
         $payment = PaymentRequest::create([
             'user_id' => $user->id,

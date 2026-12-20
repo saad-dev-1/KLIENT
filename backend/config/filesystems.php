@@ -64,8 +64,14 @@ return [
             'bucket' => env('R2_BUCKET'),
             'endpoint' => env('R2_ENDPOINT'),
             'use_path_style_endpoint' => true,
-            'throw' => false,
-            'report' => false,
+            // Only send checksums when an operation needs them; R2 does not
+            // accept every checksum header newer AWS SDKs add by default.
+            'request_checksum_calculation' => 'when_required',
+            'response_checksum_validation' => 'when_required',
+            // Fail loudly: a silent false here once saved rows for files that
+            // never reached the bucket.
+            'throw' => true,
+            'report' => true,
         ],
 
         's3' => [
