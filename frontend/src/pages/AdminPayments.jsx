@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, ImageIcon, Loader2, ShieldAlert, Wallet, XCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import Modal from '../components/ui/Modal';
 import ConfirmModal from '../components/ui/ConfirmModal';
 import StatusBadge from '../components/ui/StatusBadge';
-import { cardClass, dangerButton, inputClass, labelClass, modalActions, secondaryButton } from '../components/ui/styles';
+import { cardClass, dangerButton, inputClass, labelClass, modalActions, primaryButton, secondaryButton } from '../components/ui/styles';
 import { adminPaymentsApi } from '../api/adminPayments';
 import { useAuth } from '../context/useAuth';
 import { getErrorMessage } from '../utils/errors';
@@ -47,7 +48,10 @@ export default function AdminPayments() {
   const [mail, setMail] = useState(null);
   const [mailing, setMailing] = useState(false);
 
+  const needsTwoFactor = !!user?.is_billing_owner && user.two_factor_enabled === false;
+
   const load = useCallback(async () => {
+    if (needsTwoFactor) return;
     setLoading(true);
     try {
       setResult(await adminPaymentsApi.list(status));
@@ -58,7 +62,7 @@ export default function AdminPayments() {
     } finally {
       setLoading(false);
     }
-  }, [status]);
+  }, [status, needsTwoFactor]);
 
   useEffect(() => {
     load();
@@ -128,6 +132,19 @@ export default function AdminPayments() {
       setMailing(false);
     }
   };
+
+  if (needsTwoFactor) {
+    return (
+      <div className={`${cardClass} max-w-xl mx-auto p-8 text-center`}>
+        <ShieldAlert size={32} className="mx-auto text-amber-500 mb-3" />
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2">Turn on two-step sign-in first</h2>
+        <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
+          This page switches paid plans on, so it needs a code from your phone as well as your password.
+        </p>
+        <Link to="/settings#two-factor" className={primaryButton}>Set it up in Settings</Link>
+      </div>
+    );
+  }
 
   if (forbidden || (user && user.is_billing_owner === false)) {
     return (

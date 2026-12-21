@@ -69,5 +69,14 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perHour(50)->by('login-account:'.sha1($email)),
             ];
         });
+
+        RateLimiter::for('email-code', fn (Request $request) => [
+            Limit::perMinute(2)->by('email-code:'.$request->user()->id),
+            Limit::perHour(8)->by('email-code-hour:'.$request->user()->id),
+        ]);
+        RateLimiter::for('code-check', fn (Request $request) => [
+            Limit::perMinute(10)->by('code-check:'.$request->user()->id),
+            Limit::perHour(50)->by('code-check-hour:'.$request->user()->id),
+        ]);
     }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
@@ -20,6 +21,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // URLs (signed payment review links included) are built with https://.
         $middleware->trustProxies(at: '*');
 
+        $middleware->alias(['email.verified' => EnsureEmailIsVerified::class]);
         $middleware->append(SecurityHeaders::class);
 
         $middleware->api(prepend: [

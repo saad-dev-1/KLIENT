@@ -66,7 +66,7 @@ class StorageFailureTest extends TestCase
         Sanctum::actingAs(User::factory()->create());
         $this->getJson('/api/admin/storage-check')->assertForbidden();
 
-        Sanctum::actingAs(User::factory()->create(['email' => 'owner@klient.test']));
+        Sanctum::actingAs(User::factory()->withTwoFactor()->create(['email' => 'owner@klient.test']));
         $this->getJson('/api/admin/storage-check')->assertOk()->assertJsonPath('ok', true);
 
         $this->artisan('storage:check')->assertSuccessful();

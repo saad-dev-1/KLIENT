@@ -43,6 +43,8 @@ export function AuthProvider({ children }) {
   const authenticate = useCallback(
     async (path, data) => {
       const { data: body } = await api.post(path, data);
+      // Password was right, but a code is still needed: no session yet.
+      if (body.two_factor_required) return body;
       saveSession(body.user, body.token);
       return body;
     },

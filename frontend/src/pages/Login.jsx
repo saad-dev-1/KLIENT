@@ -9,6 +9,8 @@ import { getErrorMessage } from '../utils/errors';
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [codeNeeded, setCodeNeeded] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
@@ -30,7 +32,11 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     try {
-      await login({ email, password });
+      const res = await login({ email, password, ...(codeNeeded && { code }) });
+      if (res.two_factor_required) {
+        setCodeNeeded(true);
+        return;
+      }
       toast.success('Welcome back!');
       navigate(redirectTo, { replace: true });
     } catch (err) {
@@ -188,6 +194,30 @@ export default function Login() {
                   </button>
                 </div>
               </div>
+
+              {codeNeeded && (
+                <div>
+                  <label htmlFor="login-code" className={`block text-xs font-bold mb-1.5 uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                    Authenticator code
+                  </label>
+                  <input
+                    id="login-code"
+                    type="text"
+                    autoComplete="one-time-code"
+                    maxLength={20}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    className={`w-full px-4 py-3 rounded-xl border text-sm font-medium transition-all outline-none ${
+                      isDark
+                        ? 'bg-[#18181B] border-white/10 text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20'
+                        : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20'
+                    }`}
+                    placeholder="6-digit code or a recovery code"
+                    required
+                    autoFocus
+                  />
+                </div>
+              )}
 
               <button
                 type="submit"

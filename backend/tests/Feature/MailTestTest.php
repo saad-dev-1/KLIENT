@@ -32,7 +32,7 @@ class MailTestTest extends TestCase
     public function test_the_test_email_goes_to_the_owner_address_only(): void
     {
         Mail::fake();
-        Sanctum::actingAs(User::factory()->create(['email' => 'owner@klient.test']));
+        Sanctum::actingAs(User::factory()->withTwoFactor()->create(['email' => 'owner@klient.test']));
 
         $this->postJson('/api/admin/mail-test')
             ->assertOk()
@@ -46,7 +46,7 @@ class MailTestTest extends TestCase
     {
         config(['mail.mailers.smtp.password' => 'abcd efgh ijkl mnop', 'mail.mailers.smtp.username' => 'me@example.com']);
         Mail::shouldReceive('to')->andThrow(new RuntimeException('535 Username and Password not accepted for abcdefghijklmnop and abcd efgh ijkl mnop'));
-        Sanctum::actingAs(User::factory()->create(['email' => 'owner@klient.test']));
+        Sanctum::actingAs(User::factory()->withTwoFactor()->create(['email' => 'owner@klient.test']));
 
         $response = $this->postJson('/api/admin/mail-test')->assertStatus(500)->assertJsonPath('ok', false);
 

@@ -12,4 +12,13 @@ export const settingsApi = {
 
   updateCurrency: (currency) =>
     api.put('/settings/currency', { currency }).then((r) => r.data),
+
+  twoFactorSetup: (current_password) =>
+    api.post('/two-factor/setup', { current_password }).then((r) => r.data),
+
+  twoFactorConfirm: (code) =>
+    api.post('/two-factor/confirm', { code }).then((r) => r.data),
+
+  twoFactorDisable: (data) =>
+    api.post('/two-factor/disable', data).then((r) => r.data),
 };

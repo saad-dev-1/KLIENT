@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\ClientController;
 use App\Http\Controllers\Api\CronController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\InvoiceController;
 use App\Http\Controllers\Api\ManualPaymentController;
 use App\Http\Controllers\Api\NotificationController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Api\ProjectController;
 use App\Http\Controllers\Api\PublicController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\TaskController;
+use App\Http\Controllers\Api\TwoFactorController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -70,6 +72,19 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    Route::post('/email/verify', [EmailVerificationController::class, 'verify'])->middleware('throttle:code-check');
+    Route::post('/email/resend', [EmailVerificationController::class, 'resend'])->middleware('throttle:email-code');
+    // Open before the email is confirmed, so a mistyped address can be fixed.
+    Route::put('/settings/profile', [SettingsController::class, 'updateProfile'])->middleware('throttle:code-check');
+});
+
+Route::middleware(['auth:sanctum', 'throttle:api', 'email.verified'])->group(function () {
+    Route::middleware('throttle:code-check')->prefix('two-factor')->group(function () {
+        Route::post('/setup', [TwoFactorController::class, 'setup']);
+        Route::post('/confirm', [TwoFactorController::class, 'confirm']);
+        Route::post('/disable', [TwoFactorController::class, 'disable']);
+    });
+
     Route::get('/billing', [BillingController::class, 'show']);
     Route::post('/billing/checkout', [BillingController::class, 'checkout'])->middleware('throttle:10,1');
     Route::post('/billing/cancel', [BillingController::class, 'cancel'])->middleware('throttle:10,1');
@@ -90,7 +105,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::post('/notifications/mark-read', [NotificationController::class, 'markAsRead']);
 
-    Route::put('/settings/profile', [SettingsController::class, 'updateProfile']);
     Route::put('/settings/password', [SettingsController::class, 'updatePassword']);
     Route::put('/settings/currency', [SettingsController::class, 'updateCurrency']);
     Route::put('/settings/branding', [SettingsController::class, 'updateBranding']);

@@ -32,6 +32,13 @@ class User extends Authenticatable
         'stripe_subscription_id',
         'safepay_subscription_id',
         'billing_reference',
+        'email_code',
+        'email_code_expires_at',
+        'email_code_attempts',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
+        'two_factor_confirmed_at',
+        'two_factor_last_step',
     ];
 
     protected function casts(): array
@@ -40,6 +47,10 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'plan_renews_at' => 'datetime',
+            'email_code_expires_at' => 'datetime',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -57,8 +68,28 @@ class User extends Authenticatable
         return $this->isPaid();
     }
 
-    /** Sent with the user so the app knows to show the Payments page. */
-    protected $appends = ['is_billing_owner'];
+    /** Sent with the user so the app knows which pages to show. */
+    protected $appends = ['is_billing_owner', 'must_verify_email', 'two_factor_enabled'];
+
+    public function mustVerifyEmail(): bool
+    {
+        return config('app.email_verification') && $this->email_verified_at === null;
+    }
+
+    public function hasTwoFactor(): bool
+    {
+        return $this->two_factor_confirmed_at !== null;
+    }
+
+    protected function getMustVerifyEmailAttribute(): bool
+    {
+        return $this->mustVerifyEmail();
+    }
+
+    protected function getTwoFactorEnabledAttribute(): bool
+    {
+        return $this->hasTwoFactor();
+    }
 
     /** One spelling per address: the unique index is case-sensitive on Postgres. */
     protected function setEmailAttribute(?string $value): void

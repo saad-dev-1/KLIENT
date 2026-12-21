@@ -95,6 +95,7 @@ export const PAGES = {
           <li>Passwords are hashed with bcrypt and never stored in plain text.</li>
           <li>Sign-in tokens expire, and changing your password signs out every other device.</li>
           <li>Sign-in, sign-up and password reset are rate limited to slow down guessing.</li>
+          <li>New accounts confirm their email address with a one-time code.</li>
         </ul>
         <h2>Data</h2>
         <ul>

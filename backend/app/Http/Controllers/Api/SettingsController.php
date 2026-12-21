@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\EmailVerification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -11,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class SettingsController extends Controller
 {
-    public function updateProfile(Request $request)
+    public function updateProfile(Request $request, EmailVerification $verification)
     {
         $user = $request->user();
         $this->guardDemo($user);
@@ -40,6 +41,10 @@ class SettingsController extends Controller
         }
 
         $user->save();
+
+        if ($user->wasChanged('email')) {
+            $verification->send($user);
+        }
 
         return response()->json([
             'message' => 'Profile updated successfully.',

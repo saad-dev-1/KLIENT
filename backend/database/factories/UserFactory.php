@@ -35,9 +35,6 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the model's email address should be unverified.
-     */
-    /**
      * A user on the paid Pro plan.
      */
     public function pro(): static
@@ -53,6 +50,16 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'plan' => 'business',
             'plan_status' => 'active',
+        ]);
+    }
+
+    /** Two-step sign-in switched on, as the owner's Payments page needs. */
+    public function withTwoFactor(string $secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ'): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'two_factor_secret' => $secret,
+            'two_factor_recovery_codes' => [],
+            'two_factor_confirmed_at' => now(),
         ]);
     }
 

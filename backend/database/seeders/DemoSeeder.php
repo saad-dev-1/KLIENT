@@ -37,6 +37,7 @@ class DemoSeeder extends Seeder
 
             // The demo shows everything Klient can do, so it is on Business.
             $user->forceFill([
+                'email_verified_at' => now(),
                 'plan' => 'business',
                 'plan_status' => 'active',
                 'business_name' => 'Morgan Studio',

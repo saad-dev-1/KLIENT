@@ -33,6 +33,10 @@ export default function AppLayout({ title }) {
     return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
 
+  if (user.must_verify_email) {
+    return <Navigate to="/verify-email" replace state={{ from: location.pathname + location.search }} />;
+  }
+
   return (
     <div
       className={`min-h-screen ${
