@@ -7,7 +7,6 @@ import { settingsApi } from '../api/settings';
 import { getErrorMessage } from '../utils/errors';
 import { CURRENCIES } from '../utils/currency';
 import BillingSection from '../components/billing/BillingSection';
-import TwoFactorSection from '../components/settings/TwoFactorSection';
 import BrandingSection from '../components/billing/BrandingSection';
 
 export default function Settings() {
@@ -38,7 +37,6 @@ export default function Settings() {
         <section id="profile" className="scroll-mt-24"><ProfileSection user={user} /></section>
         <section id="currency" className="scroll-mt-24"><CurrencySection key={user?.currency} user={user} /></section>
         <section id="password" className="scroll-mt-24"><PasswordSection /></section>
-        <section id="two-factor" className="scroll-mt-24"><TwoFactorSection /></section>
       </div>
     </div>
   );

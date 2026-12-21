@@ -13,11 +13,11 @@ class VerifyEmailMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public string $name, public string $code) {}
+    public function __construct(public string $name, public string $code, public bool $signIn = false) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Your Klient verification code');
+        return new Envelope(subject: $this->signIn ? 'Your Klient sign-in code' : 'Your Klient verification code');
     }
 
     public function content(): Content

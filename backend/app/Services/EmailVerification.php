@@ -11,7 +11,8 @@ use Throwable;
 /**
  * Proves an address with a 6-digit code typed into the signed-in app. A code
  * and not a link: clicking a link in an unexpected email would verify an
- * account that somebody else opened with that address.
+ * account that somebody else opened with that address. The owner gets the same
+ * kind of code at every sign-in.
  */
 class EmailVerification
 {
@@ -19,13 +20,20 @@ class EmailVerification
 
     private const MAX_ATTEMPTS = 5;
 
-    /** Emails a new code, replacing the old one. False when the mail failed. */
+    /** Emails a code to an unconfirmed address. False when the mail failed. */
     public function send(User $user): bool
     {
-        if (! $user->mustVerifyEmail()) {
-            return true;
-        }
+        return ! $user->mustVerifyEmail() || $this->sendCode($user, signIn: false);
+    }
 
+    public function sendSignInCode(User $user): bool
+    {
+        return $this->sendCode($user, signIn: true);
+    }
+
+    /** Replaces any code sent before. */
+    private function sendCode(User $user, bool $signIn): bool
+    {
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
 
         $user->forceFill([
@@ -35,7 +43,7 @@ class EmailVerification
         ])->save();
 
         try {
-            Mail::to($user->email)->send(new VerifyEmailMail($user->name, $code));
+            Mail::to($user->email)->send(new VerifyEmailMail($user->name, $code, $signIn));
         } catch (Throwable $e) {
             report($e);
 
@@ -47,6 +55,18 @@ class EmailVerification
 
     public function verify(User $user, string $code): bool
     {
+        if (! $this->check($user, $code)) {
+            return false;
+        }
+
+        return $user->forceFill(['email_verified_at' => now()])->save();
+    }
+
+    /** True once for the right code, before it expires. */
+    public function check(User $user, string $code): bool
+    {
+        $code = preg_replace('/\s+/', '', $code);
+
         if (! $user->email_code || ! $user->email_code_expires_at?->isFuture()) {
             return false;
         }
@@ -61,7 +81,6 @@ class EmailVerification
         }
 
         $user->forceFill([
-            'email_verified_at' => now(),
             'email_code' => null,
             'email_code_expires_at' => null,
             'email_code_attempts' => 0,

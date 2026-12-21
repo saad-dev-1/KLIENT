@@ -35,10 +35,6 @@ class User extends Authenticatable
         'email_code',
         'email_code_expires_at',
         'email_code_attempts',
-        'two_factor_secret',
-        'two_factor_recovery_codes',
-        'two_factor_confirmed_at',
-        'two_factor_last_step',
     ];
 
     protected function casts(): array
@@ -48,9 +44,6 @@ class User extends Authenticatable
             'password' => 'hashed',
             'plan_renews_at' => 'datetime',
             'email_code_expires_at' => 'datetime',
-            'two_factor_secret' => 'encrypted',
-            'two_factor_recovery_codes' => 'encrypted:array',
-            'two_factor_confirmed_at' => 'datetime',
         ];
     }
 
@@ -69,26 +62,22 @@ class User extends Authenticatable
     }
 
     /** Sent with the user so the app knows which pages to show. */
-    protected $appends = ['is_billing_owner', 'must_verify_email', 'two_factor_enabled'];
+    protected $appends = ['is_billing_owner', 'must_verify_email'];
 
     public function mustVerifyEmail(): bool
     {
         return config('app.email_verification') && $this->email_verified_at === null;
     }
 
-    public function hasTwoFactor(): bool
+    /** The owner can switch paid plans on, so a password alone is not enough. */
+    public function needsSignInCode(): bool
     {
-        return $this->two_factor_confirmed_at !== null;
+        return config('app.email_verification') && $this->isBillingOwner();
     }
 
     protected function getMustVerifyEmailAttribute(): bool
     {
         return $this->mustVerifyEmail();
-    }
-
-    protected function getTwoFactorEnabledAttribute(): bool
-    {
-        return $this->hasTwoFactor();
     }
 
     /** One spelling per address: the unique index is case-sensitive on Postgres. */

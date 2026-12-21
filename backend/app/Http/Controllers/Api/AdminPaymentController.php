@@ -168,12 +168,5 @@ class AdminPaymentController extends Controller
     private function ownerOnly(Request $request): void
     {
         abort_unless($request->user()?->isBillingOwner(), 403, 'Only the owner can see payments.');
-
-        if (! $request->user()->hasTwoFactor()) {
-            abort(response()->json([
-                'message' => 'Turn on two-step sign-in in Settings to use this page.',
-                'code' => 'two_factor_required',
-            ], 403));
-        }
     }
 }

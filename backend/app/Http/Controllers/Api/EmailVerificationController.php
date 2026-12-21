@@ -16,7 +16,7 @@ class EmailVerificationController extends Controller
         $data = $request->validate(['code' => 'required|string|max:20']);
         $user = $request->user();
 
-        if ($user->mustVerifyEmail() && ! $this->verification->verify($user, preg_replace('/\s+/', '', $data['code']))) {
+        if ($user->mustVerifyEmail() && ! $this->verification->verify($user, $data['code'])) {
             throw ValidationException::withMessages(['code' => 'This code is wrong or has expired. You can ask for a new one.']);
         }
 

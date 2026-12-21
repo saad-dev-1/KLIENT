@@ -33,14 +33,29 @@ export default function Login() {
     setLoading(true);
     try {
       const res = await login({ email, password, ...(codeNeeded && { code }) });
-      if (res.two_factor_required) {
+      if (res.code_required) {
         setCodeNeeded(true);
+        toast.success('We emailed you a sign-in code');
         return;
       }
       toast.success('Welcome back!');
       navigate(redirectTo, { replace: true });
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Login failed. Please try again.'));
+      toast.error(err.response?.status === 502 ? err.response.data.message : getErrorMessage(err, 'Login failed. Please try again.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Signing in again without a code sends a new one.
+  const resendCode = async () => {
+    setLoading(true);
+    try {
+      await login({ email, password });
+      setCode('');
+      toast.success('New code sent');
+    } catch (err) {
+      toast.error(err.response?.status === 502 ? err.response.data.message : getErrorMessage(err, 'Could not send a new code'));
     } finally {
       setLoading(false);
     }
@@ -198,7 +213,7 @@ export default function Login() {
               {codeNeeded && (
                 <div>
                   <label htmlFor="login-code" className={`block text-xs font-bold mb-1.5 uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Authenticator code
+                    Code from your email
                   </label>
                   <input
                     id="login-code"
@@ -212,10 +227,13 @@ export default function Login() {
                         ? 'bg-[#18181B] border-white/10 text-white placeholder-slate-500 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20'
                         : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20'
                     }`}
-                    placeholder="6-digit code or a recovery code"
+                    placeholder="6-digit code"
                     required
                     autoFocus
                   />
+                  <button type="button" onClick={resendCode} disabled={loading} className="mt-2 text-xs font-semibold text-violet-500 hover:text-violet-600 transition-colors disabled:opacity-60">
+                    Send a new code
+                  </button>
                 </div>
               )}
 

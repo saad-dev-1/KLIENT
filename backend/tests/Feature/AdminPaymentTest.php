@@ -31,7 +31,7 @@ class AdminPaymentTest extends TestCase
 
     private function owner(): User
     {
-        return User::factory()->withTwoFactor()->create(['email' => 'owner@klient.test']);
+        return User::factory()->create(['email' => 'owner@klient.test']);
     }
 
     private function payment(array $attributes = []): PaymentRequest

@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\EmailVerification;
-use App\Services\TwoFactor;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -40,7 +39,7 @@ class AuthController extends Controller
         return response()->json($this->issueToken($user), 201);
     }
 
-    public function login(Request $request, TwoFactor $twoFactor)
+    public function login(Request $request, EmailVerification $verification)
     {
         $request->validate([
             'email' => 'required|email',
@@ -56,14 +55,16 @@ class AuthController extends Controller
             ]);
         }
 
-        if ($user->hasTwoFactor()) {
+        if ($user->needsSignInCode()) {
             if (blank($request->input('code'))) {
-                return response()->json(['two_factor_required' => true]);
+                return $verification->sendSignInCode($user)
+                    ? response()->json(['code_required' => true])
+                    : response()->json(['message' => 'We could not email your sign-in code. Please try again later.'], 502);
             }
 
-            if (! $twoFactor->accepts($user, $request->input('code'))) {
+            if (! $verification->check($user, $request->input('code'))) {
                 throw ValidationException::withMessages([
-                    'code' => ['This code is not right or was already used.'],
+                    'code' => ['This code is wrong or has expired.'],
                 ]);
             }
         }

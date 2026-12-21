@@ -22,7 +22,8 @@ return [
     'auto_migrate' => (bool) env('AUTO_MIGRATE', (bool) env('VERCEL')),
     'demo_email' => env('DEMO_EMAIL', 'demo@klient.app'),
 
-    // New accounts confirm their email with a code before using the app. Needs working mail.
+    // New accounts confirm their email with a code before using the app, and
+    // the owner enters one at sign-in. Needs working mail.
     'email_verification' => (bool) env('EMAIL_VERIFICATION', true),
 
     // Shared secret for the daily cron route (Vercel Cron sends it as a bearer token).
