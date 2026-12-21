@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:10,1')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('/demo', [AuthController::class, 'demo']);
     Route::post('/reset-password', [PasswordResetController::class, 'resetPassword']);
 });
@@ -37,7 +37,7 @@ Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'
 // Daily jobs for hosts without a scheduler process (Vercel Cron).
 Route::get('/cron/daily', [CronController::class, 'daily'])->middleware('throttle:10,1');
 
-// Stripe calls this; it checks the Stripe-Signature header itself.
+// Safepay calls this; the controller checks its signature.
 Route::post('/safepay/webhook', [BillingController::class, 'webhook'])->middleware('throttle:120,1');
 
 // Manual payments: the owner opens these from the signed link in the email.
@@ -55,7 +55,7 @@ Route::get('/public/projects/{token}', [PublicController::class, 'showProject'])
 Route::post('/public/projects/{token}/feedback', [PublicController::class, 'submitFeedback'])
     ->middleware('throttle:5,1');
 
-// Owner (Bearer token) or anyone, if the project is shared publicly
+// Owner (Bearer token), or a visitor with the project's share token
 Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])
     ->middleware('throttle:60,1')
     ->name('attachments.download');

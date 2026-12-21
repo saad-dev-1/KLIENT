@@ -72,7 +72,7 @@ class PasswordResetController extends Controller
         $validated = $request->validate([
             'email' => 'required|email',
             'token' => 'required|string',
-            'password' => ['required', 'string', 'confirmed', Password::min(8)],
+            'password' => ['required', 'string', 'confirmed', 'max:255', Password::min(8)],
         ]);
 
         $email = strtolower($validated['email']);
@@ -91,7 +91,11 @@ class PasswordResetController extends Controller
             ], 422);
         }
 
-        $user->update(['password' => $validated['password']]);
+        // The link came from their inbox, so the address is theirs.
+        $user->forceFill([
+            'password' => $validated['password'],
+            'email_verified_at' => $user->email_verified_at ?? now(),
+        ])->save();
 
         DB::table('password_reset_tokens')->where('email', $email)->delete();
 

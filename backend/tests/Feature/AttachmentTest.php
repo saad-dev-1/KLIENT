@@ -34,8 +34,16 @@ class AttachmentTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withHeaders(['Authorization' => ''])->getJson("/api/attachments/{$id}/download")->assertForbidden();
 
-        $project->update(['is_public' => true]);
-        $this->getJson("/api/attachments/{$id}/download")->assertOk();
+        // Shared: the id alone is not enough, it needs this project's share token.
+        $project->update(['is_public' => true, 'share_token' => str_repeat('a', 40)]);
+        $this->getJson("/api/attachments/{$id}/download")->assertForbidden();
+        $this->getJson("/api/attachments/{$id}/download?share=wrong")->assertForbidden();
+
+        $url = $this->getJson('/api/public/projects/'.$project->share_token)->assertOk()->json('files.0.url');
+        $this->get($url)->assertOk();
+
+        $project->update(['is_public' => false]);
+        $this->getJson("/api/attachments/{$id}/download?share={$project->share_token}")->assertForbidden();
     }
 
     public function test_deleting_a_project_removes_its_files(): void

@@ -46,14 +46,21 @@ function ProfileSection({ user }) {
   const { updateUser } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const emailChanged = email.trim().toLowerCase() !== (user?.email || '').toLowerCase();
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      const response = await settingsApi.updateProfile({ name, email });
+      const response = await settingsApi.updateProfile({
+        name,
+        email,
+        ...(emailChanged && { current_password: currentPassword }),
+      });
       updateUser(response?.user || { name, email });
+      setCurrentPassword('');
       toast.success('Profile updated');
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to update profile'));
@@ -101,6 +108,23 @@ function ProfileSection({ user }) {
             required
           />
         </div>
+        {emailChanged && (
+          <div>
+            <label htmlFor="profile-current-password" className="block text-xs font-bold mb-1.5 uppercase tracking-wider text-slate-500 dark:text-slate-400">Current Password</label>
+            <input
+              id="profile-current-password"
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border text-sm font-medium outline-none transition-all bg-slate-50 dark:bg-[#18181B] border-slate-200 dark:border-white/10 text-slate-900 dark:text-white focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20"
+              required
+            />
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-2">
+              Needed to change your email address.
+            </p>
+          </div>
+        )}
         <div className="pt-2">
           <button
             type="submit"

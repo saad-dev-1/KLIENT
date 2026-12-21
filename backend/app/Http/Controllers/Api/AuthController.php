@@ -16,16 +16,18 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
+        $this->lowercaseEmail($request);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'password' => ['required', 'string', 'confirmed', Password::min(8)],
+            'password' => ['required', 'string', 'confirmed', 'max:255', Password::min(8)],
             'currency' => 'nullable|string|in:'.self::CURRENCIES,
         ]);
 
         $user = User::create([
             'name' => $validated['name'],
-            'email' => strtolower($validated['email']),
+            'email' => $validated['email'],
             'password' => $validated['password'],
             'currency' => $validated['currency'] ?? 'USD',
         ]);
@@ -37,7 +39,7 @@ class AuthController extends Controller
     {
         $request->validate([
             'email' => 'required|email',
-            'password' => 'required|string',
+            'password' => 'required|string|max:255',
         ]);
 
         $user = User::where('email', strtolower($request->email))->first();

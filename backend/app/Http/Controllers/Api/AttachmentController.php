@@ -48,7 +48,7 @@ class AttachmentController extends Controller
         $this->authorize('update', $project);
 
         $request->validate([
-            'file' => ['required', 'file', 'max:10240', 'mimes:'.self::ALLOWED_EXTENSIONS],
+            'file' => ['required', 'file', 'max:10240', 'mimes:'.self::ALLOWED_EXTENSIONS, 'extensions:'.self::ALLOWED_EXTENSIONS],
         ]);
 
         $file = $request->file('file');
@@ -91,7 +91,7 @@ class AttachmentController extends Controller
 
     /**
      * Download a file. This route sits outside the auth middleware so the
-     * public share page can use it; owners send their Bearer token.
+     * public share page can use it with its token; owners send their Bearer token.
      */
     public function download(Request $request, Attachment $attachment)
     {
@@ -99,7 +99,11 @@ class AttachmentController extends Controller
         $project = $attachment->attachable;
 
         $isOwner = $user && $project instanceof Project && (int) $project->user_id === (int) $user->id;
-        $isPublic = $project instanceof Project && $project->is_public;
+        // File ids are easy to guess, so a shared file also needs its share link's token.
+        $isPublic = $project instanceof Project
+            && $project->is_public
+            && $project->share_token
+            && hash_equals($project->share_token, (string) $request->string('share'));
 
         if (! $isOwner && ! $isPublic) {
             abort(403, 'Unauthorized.');

@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class SettingsController extends Controller
 {
@@ -14,6 +15,7 @@ class SettingsController extends Controller
     {
         $user = $request->user();
         $this->guardDemo($user);
+        $this->lowercaseEmail($request);
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -21,7 +23,23 @@ class SettingsController extends Controller
             'currency' => 'nullable|string|in:'.AuthController::CURRENCIES,
         ]);
 
-        $user->update(array_filter($validated, fn ($v) => $v !== null));
+        $user->fill(array_filter($validated, fn ($v) => $v !== null));
+
+        // Whoever controls the email can reset the password, so a stolen
+        // session alone must not be able to change it.
+        if ($user->isDirty('email')) {
+            $request->validate(['current_password' => 'required|string|max:255'], [
+                'current_password.required' => 'Enter your current password to change your email.',
+            ]);
+
+            if (! Hash::check($request->input('current_password'), $user->password)) {
+                throw ValidationException::withMessages(['current_password' => 'Current password is incorrect.']);
+            }
+
+            $user->email_verified_at = null;
+        }
+
+        $user->save();
 
         return response()->json([
             'message' => 'Profile updated successfully.',
@@ -36,7 +54,7 @@ class SettingsController extends Controller
 
         $validated = $request->validate([
             'current_password' => 'required|string',
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'string', 'confirmed', 'max:255', Password::min(8)],
         ]);
 
         if (! Hash::check($validated['current_password'], $user->password)) {

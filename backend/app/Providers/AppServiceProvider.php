@@ -58,5 +58,16 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)
             ->by($request->user()?->id ?: $request->ip()));
+
+        // Per account as well as per IP, so guessing one password from many
+        // addresses is slowed down too.
+        RateLimiter::for('login', function (Request $request) {
+            $email = strtolower(trim((string) $request->string('email')));
+
+            return [
+                Limit::perMinute(5)->by('login:'.sha1($email.'|'.$request->ip())),
+                Limit::perHour(50)->by('login-account:'.sha1($email)),
+            ];
+        });
     }
 }

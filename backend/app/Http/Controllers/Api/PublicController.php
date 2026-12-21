@@ -35,7 +35,7 @@ class PublicController extends Controller
                 'size' => $file->size,
                 'mime_type' => $file->mime_type,
                 'created_at' => $file->created_at,
-                'url' => url("/api/attachments/{$file->id}/download"),
+                'url' => url("/api/attachments/{$file->id}/download").'?share='.$project->share_token,
             ]),
             'owner' => ['name' => $project->user->name],
             'show_branding' => ! $project->user->hasFeature('remove_branding'),

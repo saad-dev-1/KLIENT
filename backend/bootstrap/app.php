@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // Vercel ends HTTPS at its proxy; trust its X-Forwarded-* headers so
         // URLs (signed payment review links included) are built with https://.
         $middleware->trustProxies(at: '*');
+
+        $middleware->append(SecurityHeaders::class);
 
         $middleware->api(prepend: [
             ForceJsonResponse::class,

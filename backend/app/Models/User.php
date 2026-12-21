@@ -60,12 +60,22 @@ class User extends Authenticatable
     /** Sent with the user so the app knows to show the Payments page. */
     protected $appends = ['is_billing_owner'];
 
+    /** One spelling per address: the unique index is case-sensitive on Postgres. */
+    protected function setEmailAttribute(?string $value): void
+    {
+        $this->attributes['email'] = $value === null ? null : strtolower(trim($value));
+    }
+
     /** The owner who confirms manual payments (BILLING_ADMIN_EMAIL). */
     public function isBillingOwner(): bool
     {
         $owner = config('billing.manual.admin_email');
 
-        return filled($owner) && strcasecmp((string) $this->email, (string) $owner) === 0;
+        // Emails are stored in lowercase and are unique, so an exact match is one
+        // account only. It must be verified: anyone can type an address.
+        return filled($owner)
+            && $this->email === strtolower(trim((string) $owner))
+            && $this->email_verified_at !== null;
     }
 
     protected function getIsBillingOwnerAttribute(): bool
