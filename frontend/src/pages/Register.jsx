@@ -65,7 +65,7 @@ export default function Register() {
         <div className="relative z-10 max-w-md">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs font-semibold mb-6 backdrop-blur-md">
             <Sparkles size={14} className="text-violet-400" />
-            <span>Join 1,000+ freelancers</span>
+            <span>Built for freelancers</span>
           </div>
           <h1 className="text-4xl font-extrabold text-white mb-6 leading-tight">
             Start managing your clients <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-blue-400">the smart way.</span>
