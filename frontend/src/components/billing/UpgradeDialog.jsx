@@ -138,7 +138,7 @@ export default function UpgradeDialog() {
       </div>
       <p className="mt-4 text-center text-xs font-medium text-slate-400 dark:text-slate-500">
         {manual
-          ? `Pay by ${manual.accounts.map((a) => a.label).join(' or ')}. One month per payment, no automatic charges.`
+          ? `Pay by ${manual.accounts.map((a) => a.label).join(' or ')}. Manual payments only for now; card payments are coming soon. One month per payment, no automatic charges.`
           : 'Secure checkout by Safepay. Klient never sees your card details.'}
       </p>
       </>)}
