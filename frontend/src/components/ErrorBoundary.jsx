@@ -1,5 +1,7 @@
 import { Component } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
+import api from '../api/axios';
+import { reportError } from '../utils/reportErrors';
 
 export default class ErrorBoundary extends Component {
   constructor(props) {
@@ -13,6 +15,7 @@ export default class ErrorBoundary extends Component {
 
   componentDidCatch(error, errorInfo) {
     console.error('ErrorBoundary caught:', error, errorInfo);
+    reportError((report) => api.post('/client-errors', report), error);
   }
 
   handleReload = () => {

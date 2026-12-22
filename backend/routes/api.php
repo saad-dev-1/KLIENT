@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AttachmentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\ClientController;
+use App\Http\Controllers\Api\ClientErrorController;
 use App\Http\Controllers\Api\CronController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EmailVerificationController;
@@ -37,6 +38,9 @@ Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'
 
 // Daily jobs for hosts without a scheduler process (Vercel Cron).
 Route::get('/cron/daily', [CronController::class, 'daily'])->middleware('throttle:10,1');
+
+// Crashes in visitors' browsers, emailed to the owner
+Route::post('/client-errors', [ClientErrorController::class, 'store'])->middleware('throttle:10,1');
 
 // Safepay calls this; the controller checks its signature.
 Route::post('/safepay/webhook', [BillingController::class, 'webhook'])->middleware('throttle:120,1');

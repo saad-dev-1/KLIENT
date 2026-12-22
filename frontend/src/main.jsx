@@ -7,6 +7,11 @@ import { ThemeProvider } from './context/ThemeContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import App from './App.jsx';
 import './index.css';
+import api from './api/axios';
+import { listenForErrors } from './utils/reportErrors';
+
+// Crashes in the browser are emailed to the owner (live build only).
+listenForErrors((report) => api.post('/client-errors', report));
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
