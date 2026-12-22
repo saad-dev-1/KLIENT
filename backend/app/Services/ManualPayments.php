@@ -91,11 +91,22 @@ class ManualPayments
 
     public function reject(PaymentRequest $payment, ?string $note): bool
     {
-        if (! $payment->isPending()) {
+        // Locked like approve(), so a confirm and a reject at the same moment
+        // (email link and admin page) cannot both go through.
+        $ok = DB::transaction(function () use ($payment, $note) {
+            $locked = PaymentRequest::whereKey($payment->id)->lockForUpdate()->first();
+            if (! $locked || ! $locked->isPending()) {
+                return false;
+            }
+
+            $locked->forceFill(['status' => 'rejected', 'note' => $note, 'reviewed_at' => now()])->save();
+
+            return true;
+        });
+
+        if (! $ok) {
             return false;
         }
-
-        $payment->forceFill(['status' => 'rejected', 'note' => $note, 'reviewed_at' => now()])->save();
 
         $name = config("billing.plans.{$payment->plan}.name");
         Activity::log($payment->user_id, 'billing', 'payment_rejected',

@@ -55,7 +55,11 @@ class ManualPaymentController extends Controller
         }
 
         $reference = Str::upper(trim($data['reference']));
-        if (PaymentRequest::where('method', $data['method'])->where('reference', $reference)->exists()) {
+        $earlier = PaymentRequest::where('method', $data['method'])->where('reference', $reference)->first();
+
+        // A transaction ID counts once. The one exception: the same user sending
+        // again a payment the owner rejected (say, the money had not arrived yet).
+        if ($earlier && ($earlier->status !== 'rejected' || $earlier->user_id !== $user->id)) {
             return response()->json([
                 'message' => 'This transaction ID has already been sent.',
                 'errors' => ['reference' => ['This transaction ID has already been sent.']],
@@ -81,16 +85,24 @@ class ManualPaymentController extends Controller
             }
         }
 
-        $payment = PaymentRequest::create([
+        $details = [
             'user_id' => $user->id,
             'plan' => $data['plan'],
             'amount' => config("billing.plans.{$data['plan']}.price"),
             'currency' => config('billing.currency'),
             'method' => $data['method'],
             'reference' => $reference,
-            'proof_path' => $proofPath,
-        ]);
-        $payment->status = 'pending';
+            'proof_path' => $proofPath ?: $earlier?->proof_path,
+        ];
+
+        if ($earlier) {
+            // The transaction ID is unique, so the rejected request is opened again.
+            $earlier->forceFill($details + ['status' => 'pending', 'note' => null, 'reviewed_at' => null])->save();
+            $payment = $earlier;
+        } else {
+            $payment = PaymentRequest::create($details);
+            $payment->status = 'pending';
+        }
 
         Activity::log($user->id, 'billing', 'payment_submitted',
             'Payment sent for Klient '.config("billing.plans.{$data['plan']}.name").'. We will confirm it shortly.');

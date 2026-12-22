@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\PaymentSubmittedMail;
 use App\Models\PaymentRequest;
 use App\Models\User;
+use App\Services\ManualPayments;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -103,6 +104,40 @@ class ManualPaymentTest extends TestCase
 
         Sanctum::actingAs(User::factory()->create());
         $this->send(['reference' => 'tx12345'])->assertStatus(422)->assertJsonValidationErrors('reference');
+    }
+
+    public function test_a_rejected_payment_can_be_sent_again_by_the_same_user_only(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $this->send()->assertCreated();
+        $payment = PaymentRequest::sole();
+        $this->post($this->signed('billing.manual.reject', $payment), ['note' => 'Not received yet'])->assertOk();
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->send()->assertStatus(422)->assertJsonValidationErrors('reference');
+
+        Sanctum::actingAs($user);
+        $this->send(['plan' => 'business'])->assertCreated();
+
+        $payment->refresh();
+        $this->assertSame(1, PaymentRequest::count());
+        $this->assertSame('pending', $payment->status);
+        $this->assertSame('business', $payment->plan);
+        $this->assertNull($payment->note);
+    }
+
+    public function test_a_payment_cannot_be_rejected_after_it_was_confirmed(): void
+    {
+        $user = User::factory()->create();
+        $payment = PaymentRequest::create(['user_id' => $user->id, 'plan' => 'pro', 'amount' => 1499, 'method' => 'jazzcash', 'reference' => 'TX9']);
+        $stale = PaymentRequest::find($payment->id);
+
+        $this->post($this->signed('billing.manual.approve', $payment))->assertOk();
+        $this->assertFalse(app(ManualPayments::class)->reject($stale, 'late click'));
+
+        $this->assertSame('approved', $payment->fresh()->status);
+        $this->assertSame('pro', $user->fresh()->plan);
     }
 
     public function test_the_method_must_be_one_of_the_accounts(): void
