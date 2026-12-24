@@ -39,8 +39,8 @@ Freelancers keep client work in a mix of spreadsheets, chat threads and invoice 
 - Keyboard friendly: focus stays inside dialogs, <kbd>Esc</kbd> closes them, skeleton screens while data loads
 
 **Plans and billing**
-- **Free** (3 clients, 3 projects), **Pro** (Rs 1,499/month, unlimited) and **Business** (Rs 3,999/month) plans, enforced by the API with a `402` that the app answers with an upgrade dialog
-- **Payments right now: manual (Easypaisa / NayaPay / bank).** The user pays into one of the accounts shown in the upgrade dialog and sends the transaction ID (and an optional screenshot). The owner gets an email with a signed link, checks the statement and confirms, either from that link or from the **Payments** page in the app (only the `BILLING_ADMIN_EMAIL` account sees it, with pending / approved / rejected filters, the screenshot, and a confirm step before approving). Confirming switches the plan on for one month. The user gets an email either way (confirmed, or rejected with the owner's note). Paying again adds a month on top. Nothing renews by itself: users get an email and an in-app notice 2–3 days before their month ends, and an unpaid month moves back to Free after a few days' grace
+- **30-day free trial** for every new account, with every feature on. After it, an account without a plan is read-only (it can open and download everything, but not save changes) until it pays for **Pro** (Rs 1,499/month) or **Business** (Rs 3,999/month). The API enforces this with a `402` that the app answers with an upgrade dialog. Paying during the trial starts the paid month when the trial ends
+- **Payments right now: manual (Easypaisa / NayaPay / bank).** The user pays into one of the accounts shown in the upgrade dialog and sends the transaction ID (and an optional screenshot). The owner gets an email with a signed link, checks the statement and confirms, either from that link or from the **Payments** page in the app (only the `BILLING_ADMIN_EMAIL` account sees it, with pending / approved / rejected filters, the screenshot, and a confirm step before approving). Confirming switches the plan on for one month. The user gets an email either way (confirmed, or rejected with the owner's note). Paying again adds a month on top. Nothing renews by itself: users get an email and an in-app notice 2–3 days before their month ends, and an unpaid month makes the account read-only after a few days' grace
 - **Pakistan only for now.** Plans are priced and paid in **PKR** through Easypaisa and NayaPay, so for now only users with a Pakistani wallet can buy a plan. International card payments come with Safepay later. This is only about paying for Klient: users still invoice their own clients in any of six currencies
 - **Safepay checkout (built in, switched off for now):** subscriptions through Safepay's hosted checkout, with an HMAC-SHA512 signed webhook as the only thing that changes a plan; cancelling keeps the plan until the paid period ends. It turns on once the Safepay keys and plan IDs are set with `SAFEPAY_ENV=production`, and then takes over from manual payments. Sandbox keys never open checkout for real users while manual payments are set up
 - Pro extras: emailing invoices, weekly reminders for overdue invoices, and share pages without Klient branding
@@ -177,7 +177,8 @@ Klient has two ways to take payments. Without either, the app runs normally and 
 | `MANUAL_PAY_JAZZCASH` | JazzCash account number |
 | `MANUAL_PAY_RAAST_ID` | Raast ID |
 | `MANUAL_PAY_BANK_NAME` / `MANUAL_PAY_BANK_IBAN` | Bank name and IBAN |
-| `BILLING_MANUAL_GRACE_DAYS` | Days after a paid month ends before the account moves to Free (default 3) |
+| `BILLING_MANUAL_GRACE_DAYS` | Days after a paid month ends before the account becomes read-only (default 3) |
+| `BILLING_TRIAL_DAYS` | Length of the free trial for new accounts (default 30) |
 | `APP_DISPLAY_TIMEZONE` | Zone for times on the review page, emails and the Payments page (default `Asia/Karachi`); times are still stored in UTC |
 
 The `payment_requests` table comes from a migration. On Vercel it runs by itself after the deploy; elsewhere run `php artisan migrate`.

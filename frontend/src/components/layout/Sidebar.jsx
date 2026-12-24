@@ -177,7 +177,7 @@ export default function Sidebar({ isOpen, onClose }) {
               <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 Plan
               </span>
-              <PlanBadge plan={user?.plan} />
+              <PlanBadge plan={user?.plan} trial={user?.on_trial} locked={user?.is_locked} />
             </div>
             {!isTopPlan && upgradeTo && (
               <button

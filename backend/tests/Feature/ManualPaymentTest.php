@@ -140,6 +140,18 @@ class ManualPaymentTest extends TestCase
         $this->assertSame('pro', $user->fresh()->plan);
     }
 
+    public function test_paying_during_the_trial_starts_the_month_when_the_trial_ends(): void
+    {
+        $user = User::factory()->create(['trial_ends_at' => now()->addDays(10)]);
+        $payment = PaymentRequest::create(['user_id' => $user->id, 'plan' => 'pro', 'amount' => 1499, 'method' => 'jazzcash', 'reference' => 'TX7']);
+
+        $this->post($this->signed('billing.manual.approve', $payment))->assertOk();
+
+        $user->refresh();
+        $this->assertSame('pro', $user->plan);
+        $this->assertTrue($user->plan_renews_at->between(now()->addDays(10)->addMonth()->subMinute(), now()->addDays(10)->addMonth()->addMinute()));
+    }
+
     public function test_the_method_must_be_one_of_the_accounts(): void
     {
         Sanctum::actingAs(User::factory()->create());
@@ -158,7 +170,7 @@ class ManualPaymentTest extends TestCase
 
     public function test_confirming_switches_the_plan_on_for_a_month(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->trialEnded()->create();
         $payment = PaymentRequest::create(['user_id' => $user->id, 'plan' => 'business', 'amount' => 3999, 'method' => 'jazzcash', 'reference' => 'TX1']);
 
         $this->post($this->signed('billing.manual.approve', $payment))->assertOk()->assertSee('Payment confirmed');

@@ -6,7 +6,8 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
-    'debug' => (bool) env('APP_DEBUG', false),
+    // Never on in production, whatever APP_DEBUG says: error pages would show secrets.
+    'debug' => (bool) env('APP_DEBUG', false) && env('APP_ENV', 'production') !== 'production',
 
     'url' => env('APP_URL', 'http://localhost'),
 

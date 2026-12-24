@@ -18,7 +18,7 @@ class RemindPlanEnding extends Command
 {
     protected $signature = 'billing:remind-ending';
 
-    protected $description = 'Remind users a few days before a manually paid month ends';
+    protected $description = 'Remind users a few days before a manually paid month or the free trial ends';
 
     public function handle(): int
     {
@@ -36,6 +36,16 @@ class RemindPlanEnding extends Command
                 } catch (Throwable $e) {
                     report($e);
                 }
+                $sent++;
+            });
+
+        // Free trials ending in about three days: a note in the app.
+        User::where('plan', 'free')
+            ->where('trial_ends_at', '>', now()->addDays(2))
+            ->where('trial_ends_at', '<=', now()->addDays(3))
+            ->each(function (User $user) use (&$sent) {
+                Activity::log($user->id, 'billing', 'trial_ending',
+                    'Your free trial ends on '.$user->trial_ends_at->copy()->timezone(config('app.display_timezone'))->format('M j').'. Choose a plan in Settings to keep working.');
                 $sent++;
             });
 

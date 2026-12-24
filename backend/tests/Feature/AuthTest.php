@@ -21,6 +21,10 @@ class AuthTest extends TestCase
         ])->assertCreated()->assertJsonStructure(['user' => ['id', 'email'], 'token']);
 
         $this->assertDatabaseHas('users', ['email' => 'ayesha@example.com', 'currency' => 'PKR']);
+
+        $user = \App\Models\User::where('email', 'ayesha@example.com')->first();
+        $this->assertTrue($user->onTrial());
+        $this->assertEqualsWithDelta(30, now()->diffInDays($user->trial_ends_at), 1);
     }
 
     public function test_login_rejects_a_wrong_password(): void

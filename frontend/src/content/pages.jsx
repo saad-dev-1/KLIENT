@@ -53,8 +53,8 @@ export const PAGES = {
         <p>You own everything you put into Klient. You give us permission to store and display it only so we can provide the service to you and the people you share it with.</p>
         <h2>Plans and payment</h2>
         <ul>
-          <li>The Free plan costs nothing and has the limits shown on the <Link to="/pricing">pricing page</Link>.</li>
-          <li>Pro and Business are billed monthly in advance and renews automatically until cancelled.</li>
+          <li>Every new account gets a 30-day free trial with every feature and no card. After it, the account is read-only until a plan is paid for; nothing is deleted. Prices are on the <Link to="/pricing">pricing page</Link>.</li>
+          <li>Pro and Business are paid monthly in advance. Manual payments do not renew by themselves.</li>
           <li>You can cancel at any time in Settings; Pro stays active until the end of the paid period.</li>
           <li>We may change prices with at least 30 days&apos; notice. Changes apply from your next billing period.</li>
         </ul>
@@ -125,7 +125,7 @@ export const PAGES = {
         <ul>
           <li><strong>Clear over clever.</strong> Every screen should make sense the first time.</li>
           <li><strong>Your client&apos;s time matters.</strong> No accounts, no apps, no training.</li>
-          <li><strong>Fair pricing.</strong> A free plan that is actually useful, and one simple paid plan.</li>
+          <li><strong>Fair pricing.</strong> A full 30-day free trial, then simple monthly plans in PKR.</li>
           <li><strong>Your data is yours.</strong> No ads, no selling data, and you can delete it any time.</li>
         </ul>
         <h2>Built in the open</h2>

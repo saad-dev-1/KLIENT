@@ -4,9 +4,10 @@
 |--------------------------------------------------------------------------
 | Plans and billing
 |--------------------------------------------------------------------------
-| Three plans. Free is enough to try the app with real work, Pro removes the
-| limits, and Business puts the freelancer's own brand and payment details
-| on invoices and share pages.
+| New accounts get a free trial with every feature (trial_days). After it,
+| an account with no plan ("free" below) is read-only until it pays: see
+| EnsurePlanIsActive. Pro is for client work, and Business puts the
+| freelancer's own brand and payment details on invoices and share pages.
 |
 | Prices are in Pakistani rupees. A paid plan can be bought only when it
 | has a Safepay plan ID (SAFEPAY_PLAN_PRO, SAFEPAY_PLAN_BUSINESS); until
@@ -14,6 +15,9 @@
 */
 
 return [
+    // Every new account gets this many days with all features, then needs a plan.
+    'trial_days' => (int) env('BILLING_TRIAL_DAYS', 30),
+
     'plans' => [
         'free' => [
             'name' => 'Free',
@@ -91,7 +95,7 @@ return [
     */
     'manual' => [
         'admin_email' => env('BILLING_ADMIN_EMAIL'),
-        // Days after the paid month ends before the account moves to Free.
+        // Days after the paid month ends before the account becomes read-only.
         'grace_days' => (int) env('BILLING_MANUAL_GRACE_DAYS', 3),
         // How long the confirm link in the email works.
         'review_link_days' => 7,

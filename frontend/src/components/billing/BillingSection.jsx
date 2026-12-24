@@ -92,7 +92,7 @@ export default function BillingSection() {
       setSearchParams({}, { replace: true });
       return () => clearTimeout(timer);
     }
-    if (result === 'cancelled') toast('Checkout cancelled. You are still on Free.');
+    if (result === 'cancelled') toast('Checkout cancelled. Your plan has not changed.');
     setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams, load]);
 
@@ -143,7 +143,7 @@ export default function BillingSection() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-                  {isPro ? `Klient ${plan.name}` : 'Free plan'}
+                  {isPro ? `Klient ${plan.name}` : billing.on_trial ? 'Free trial' : billing.is_locked ? 'Free trial ended' : 'No plan'}
                 </span>
                 {isPro && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-[10px] font-bold uppercase tracking-wider">
@@ -164,9 +164,11 @@ export default function BillingSection() {
                       : billing.renews_at
                       ? `${formatPrice(plan.price)}/month · renews on ${formatDate(billing.renews_at)}`
                       : `${formatPrice(plan.price)}/month`
-                    : billing.status === 'expired'
-                      ? 'Your paid month ended, so the account is back on Free. Nothing was deleted. Pay again to switch your plan back on.'
-                      : `Upgrade from ${formatPrice(planById('pro').price)}/month to remove every limit.`}
+                    : billing.on_trial
+                      ? `Every feature is on until ${formatDate(billing.trial_ends_at)}. Choose a plan before then to keep working; if you pay early, the paid month starts when the trial ends.`
+                      : billing.status === 'expired'
+                      ? 'Your paid month ended, so the account is read-only. Nothing was deleted. Pay again to switch your plan back on.'
+                      : `Your free trial has ended, so the account is read-only. Nothing was deleted. Plans start at ${formatPrice(planById('pro').price)}/month.`}
               </p>
               {billing.status === 'past_due' && (
                 <p className="text-sm font-semibold text-amber-600 dark:text-amber-400 mt-2">
@@ -237,8 +239,8 @@ export default function BillingSection() {
         onConfirm={handleCancel}
         title={`Cancel Klient ${plan.name}?`}
         description={billing?.renews_at
-          ? `You will not be charged again. Your plan stays on until ${formatDate(billing.renews_at)}, then your account moves to Free. Nothing is deleted.`
-          : 'You will not be charged again and your account moves to Free. Nothing is deleted.'}
+          ? `You will not be charged again. Your plan stays on until ${formatDate(billing.renews_at)}, then your account becomes read-only until you pay again. Nothing is deleted.`
+          : 'You will not be charged again and your account becomes read-only. Nothing is deleted.'}
         confirmText="Cancel subscription"
         cancelText="Keep my plan"
         loading={busy === 'cancel'}

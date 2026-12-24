@@ -32,6 +32,7 @@ class AuthController extends Controller
             'password' => $validated['password'],
             'currency' => $validated['currency'] ?? 'USD',
         ]);
+        $user->forceFill(['trial_ends_at' => now()->addDays(config('billing.trial_days'))])->save();
 
         // The account exists either way; the app has a button to send it again.
         $verification->send($user);

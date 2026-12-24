@@ -102,6 +102,8 @@ class AdminPaymentTest extends TestCase
     public function test_confirming_from_the_page_switches_the_plan_on(): void
     {
         $payment = $this->payment();
+        // Paid after the trial: the month starts now.
+        $payment->user->forceFill(['trial_ends_at' => now()->subDay()])->save();
         Sanctum::actingAs($this->owner());
 
         $this->postJson("/api/admin/payments/{$payment->id}/approve")

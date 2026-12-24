@@ -31,7 +31,17 @@ class UserFactory extends Factory
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
             'currency' => 'USD',
+            // New accounts start a free trial (see AuthController::register).
+            'trial_ends_at' => now()->addDays(30),
         ];
+    }
+
+    /**
+     * A user whose free trial ended without paying: read-only.
+     */
+    public function trialEnded(): static
+    {
+        return $this->state(fn (array $attributes) => ['trial_ends_at' => now()->subDay()]);
     }
 
     /**

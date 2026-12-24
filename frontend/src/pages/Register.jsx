@@ -77,7 +77,7 @@ export default function Register() {
           <ul className="space-y-4 mb-10">
             {[
               'No credit card required',
-              'Free forever plan available',
+              '30-day free trial with every feature',
               'Setup in less than 60 seconds',
               'Cancel anytime'
             ].map((item, i) => (
@@ -119,7 +119,7 @@ export default function Register() {
             <div className="mb-8">
               <h2 className="text-2xl font-bold mb-2 tracking-tight">Create your account</h2>
               <p className={`text-sm ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Enter your details to get started with Klient.
+                Start your 30-day free trial. No card needed.
               </p>
             </div>
 

@@ -42,7 +42,7 @@ class BillingTest extends TestCase
         return ['token' => 'evt_1', 'version' => '2.0.0', 'type' => $type, 'data' => $data];
     }
 
-    public function test_new_users_start_on_the_free_plan(): void
+    public function test_new_users_start_on_the_free_trial(): void
     {
         Sanctum::actingAs($user = User::factory()->create());
         Client::factory()->for($user)->create();
@@ -51,32 +51,53 @@ class BillingTest extends TestCase
             ->assertOk()
             ->assertJsonPath('plan', 'free')
             ->assertJsonPath('usage.clients.used', 1)
-            ->assertJsonPath('usage.clients.limit', 3)
+            ->assertJsonPath('usage.clients.limit', null)
+            ->assertJsonPath('on_trial', true)
             ->assertJsonPath('payments_enabled', false);
     }
 
-    public function test_free_plan_stops_at_the_client_limit(): void
+    public function test_the_free_trial_includes_every_feature(): void
     {
+        Mail::fake();
         Sanctum::actingAs($user = User::factory()->create());
         Client::factory()->count(3)->for($user)->create();
 
-        $this->postJson('/api/clients', ['name' => 'One too many'])
-            ->assertStatus(402)
-            ->assertJsonPath('code', 'plan_limit')
-            ->assertJsonPath('feature', 'clients');
-
-        $this->assertSame(3, $user->clients()->count());
+        $this->postJson('/api/clients', ['name' => 'Number four'])->assertCreated();
+        $this->assertTrue($user->hasFeature('custom_branding'));
+        $this->getJson('/api/me')->assertJsonPath('on_trial', true)->assertJsonPath('is_locked', false);
     }
 
-    public function test_free_plan_stops_at_the_project_limit(): void
+    public function test_after_the_trial_the_account_is_read_only(): void
     {
-        Sanctum::actingAs($user = User::factory()->create());
-        $client = Client::factory()->for($user)->create();
-        Project::factory()->count(3)->for($user)->for($client)->create();
+        Sanctum::actingAs($user = User::factory()->trialEnded()->create());
+        $invoice = Invoice::factory()->for($user)->create();
 
-        $this->postJson('/api/projects', ['name' => 'Fourth', 'client_id' => $client->id, 'status' => 'active'])
+        $this->getJson('/api/clients')->assertOk();
+        $this->getJson("/api/invoices/{$invoice->id}")->assertOk();
+        $this->getJson('/api/billing')->assertOk()->assertJsonPath('is_locked', true);
+        $this->putJson('/api/settings/currency', ['currency' => 'PKR'])->assertOk();
+
+        $this->postJson('/api/clients', ['name' => 'New'])
             ->assertStatus(402)
-            ->assertJsonPath('feature', 'projects');
+            ->assertJsonPath('code', 'plan_limit')
+            ->assertJsonPath('feature', 'trial_ended');
+        $this->deleteJson("/api/invoices/{$invoice->id}")->assertStatus(402);
+        $this->assertDatabaseHas('invoices', ['id' => $invoice->id]);
+    }
+
+    public function test_a_paid_plan_unlocks_an_account_after_the_trial(): void
+    {
+        Sanctum::actingAs(User::factory()->trialEnded()->pro()->create());
+
+        $this->postJson('/api/clients', ['name' => 'Back to work'])->assertCreated();
+    }
+
+    public function test_the_owner_account_is_never_locked(): void
+    {
+        config(['billing.manual.admin_email' => 'owner@example.com']);
+        Sanctum::actingAs(User::factory()->trialEnded()->create(['email' => 'owner@example.com']));
+
+        $this->postJson('/api/clients', ['name' => 'Owner client'])->assertCreated();
     }
 
     public function test_pro_plan_has_no_client_limit(): void
@@ -85,19 +106,6 @@ class BillingTest extends TestCase
         Client::factory()->count(3)->for($user)->create();
 
         $this->postJson('/api/clients', ['name' => 'Number four'])->assertCreated();
-    }
-
-    public function test_emailing_an_invoice_needs_pro(): void
-    {
-        Mail::fake();
-        Sanctum::actingAs($user = User::factory()->create());
-        $invoice = Invoice::factory()->for($user)->create();
-
-        $this->postJson("/api/invoices/{$invoice->id}/send")
-            ->assertStatus(402)
-            ->assertJsonPath('feature', 'send_invoices');
-
-        Mail::assertNothingSent();
     }
 
     public function test_checkout_explains_when_payments_are_off(): void

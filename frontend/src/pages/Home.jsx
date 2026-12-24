@@ -217,7 +217,7 @@ export default function Home() {
                   to="/register"
                   className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.25),0_10px_30px_-8px_rgba(124,58,237,0.6)] transition-all hover:-translate-y-0.5"
                 >
-                  Start free <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                  Start 30-day free trial <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
                 </Link>
                 <button
                   type="button"
@@ -238,7 +238,7 @@ export default function Home() {
                 ))}
               </ul>
               <p data-reveal="hero" style={{ '--reveal-delay': '340ms' }} className="mt-3 text-xs font-semibold text-slate-400 dark:text-slate-500">
-                Free plan forever · No credit card · The demo needs no sign-up
+                30-day free trial · No card needed · The demo needs no sign-up
               </p>
             </div>
 
@@ -329,8 +329,8 @@ export default function Home() {
           <div className="max-w-6xl mx-auto">
             <div data-reveal className="text-center max-w-2xl mx-auto mb-16">
               <p className={eyebrow}>Pricing</p>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">Start free. Upgrade when you grow.</h2>
-              <p className={`text-lg font-medium ${muted}`}>Simple monthly pricing in PKR. No automatic charges.</p>
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-4">Try everything free for 30 days.</h2>
+              <p className={`text-lg font-medium ${muted}`}>Then a simple monthly plan in PKR. No automatic charges.</p>
             </div>
 
             <PricingPlans />
@@ -355,11 +355,11 @@ export default function Home() {
             <div className="relative">
               <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight mb-4">Keep every client in the loop</h2>
               <p className="text-lg font-medium text-violet-100 max-w-lg mx-auto mb-9">
-                Set up your first project in under a minute. Free forever for a small client list.
+                Set up your first project in under a minute. Every feature is free for 30 days.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                 <Link to="/register" className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl text-sm font-bold bg-white text-violet-700 hover:bg-violet-50 shadow-xl transition-all hover:-translate-y-0.5">
-                  Create your free account <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
+                  Start your free trial <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
                 </Link>
                 <button type="button" onClick={openDemo} disabled={demoLoading} className="w-full sm:w-auto px-8 py-4 rounded-xl text-sm font-bold border border-white/30 hover:bg-white/10 transition-colors disabled:opacity-60">
                   {demoLoading ? 'Opening…' : 'Open the live demo'}

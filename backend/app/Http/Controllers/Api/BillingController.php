@@ -38,6 +38,10 @@ class BillingController extends Controller
             'plan' => $user->plan,
             'status' => $user->plan_status,
             'renews_at' => $user->plan_renews_at,
+            'on_trial' => $user->onTrial(),
+            'trial_ends_at' => $user->trial_ends_at,
+            'trial_days' => config('billing.trial_days'),
+            'is_locked' => $user->isLocked(),
             'usage' => [
                 'clients' => ['used' => $user->clients()->count(), 'limit' => $user->limitFor('clients')],
                 'projects' => ['used' => $user->projects()->count(), 'limit' => $user->limitFor('projects')],

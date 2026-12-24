@@ -43,6 +43,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'plan_renews_at' => 'datetime',
+            'trial_ends_at' => 'datetime',
             'email_code_expires_at' => 'datetime',
         ];
     }
@@ -62,7 +63,7 @@ class User extends Authenticatable
     }
 
     /** Sent with the user so the app knows which pages to show. */
-    protected $appends = ['is_billing_owner', 'must_verify_email'];
+    protected $appends = ['is_billing_owner', 'must_verify_email', 'on_trial', 'is_locked'];
 
     public function mustVerifyEmail(): bool
     {
@@ -103,6 +104,31 @@ class User extends Authenticatable
         return $this->isBillingOwner();
     }
 
+    /** In the free trial: no plan paid for yet, and the trial has not ended. */
+    public function onTrial(): bool
+    {
+        return ! $this->isPaid() && $this->trial_ends_at?->isFuture() === true;
+    }
+
+    /**
+     * No plan and no trial left: the account is read-only until a plan is
+     * paid for. The owner's own account is never locked.
+     */
+    public function isLocked(): bool
+    {
+        return ! $this->isPaid() && ! $this->onTrial() && ! $this->isBillingOwner();
+    }
+
+    protected function getOnTrialAttribute(): bool
+    {
+        return $this->onTrial();
+    }
+
+    protected function getIsLockedAttribute(): bool
+    {
+        return $this->isLocked();
+    }
+
     public function isPaid(): bool
     {
         return ($this->plan ?: 'free') !== 'free';
@@ -135,6 +161,11 @@ class User extends Authenticatable
 
     public function planConfig(): array
     {
+        // The trial includes everything, so people can try every feature.
+        if ($this->onTrial()) {
+            return config('billing.plans.business');
+        }
+
         return config('billing.plans.'.($this->plan ?: 'free')) ?? config('billing.plans.free');
     }
 

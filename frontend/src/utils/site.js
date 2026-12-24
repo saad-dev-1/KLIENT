@@ -7,4 +7,4 @@ export const ISSUES_URL = `${REPO_URL}/issues`;
 // Set VITE_CONTACT_EMAIL to show an email address on Contact and the policies.
 export const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || '';
 
-export const POLICY_UPDATED = 'December 9, 2026';
+export const POLICY_UPDATED = 'December 24, 2026';

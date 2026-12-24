@@ -14,7 +14,7 @@ const SWATCHES = ['#6D28D9', '#4F46E5', '#0EA5E9', '#059669', '#D97706', '#E11D4
  */
 export default function BrandingSection({ user }) {
   const { updateUser } = useAuth();
-  const unlocked = user?.plan === 'business';
+  const unlocked = user?.plan === 'business' || !!user?.on_trial;
   const [form, setForm] = useState({
     business_name: user?.business_name || '',
     brand_color: user?.brand_color || '#6D28D9',

@@ -64,7 +64,8 @@ class ManualPayments
             $extends = $user->plan === $payment->plan
                 && $user->plan_status === 'manual'
                 && $user->plan_renews_at?->isFuture();
-            $from = $extends ? $user->plan_renews_at->copy() : now();
+            // Paid during the free trial: the paid month starts when the trial ends.
+            $from = $extends ? $user->plan_renews_at->copy() : ($user->onTrial() ? $user->trial_ends_at->copy() : now());
 
             $user->forceFill([
                 'plan' => $payment->plan,

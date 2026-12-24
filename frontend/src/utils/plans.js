@@ -9,11 +9,12 @@ export function formatPrice(amount) {
 
 export const PLANS = [
   {
+    // No plan: the 30-day free trial, then read-only. Not sold, so not on the pricing cards.
     id: 'free',
     name: 'Free',
     price: 0,
     tagline: 'For trying Klient with real work.',
-    cta: 'Start free',
+    cta: 'Start your free trial',
     features: [
       'Up to 3 clients',
       'Up to 3 projects',
@@ -28,10 +29,10 @@ export const PLANS = [
     name: 'Pro',
     price: 1499,
     tagline: 'For freelancers running their business on it.',
-    cta: 'Choose Pro',
+    cta: 'Start 30-day free trial',
     highlight: true,
     features: [
-      'Everything in Free',
+      'Projects, tasks, files and invoices',
       'Unlimited clients and projects',
       'Email invoices with the PDF attached',
       'Automatic reminders for overdue invoices',
@@ -44,7 +45,7 @@ export const PLANS = [
     name: 'Business',
     price: 3999,
     tagline: 'For studios that want clients to see their brand.',
-    cta: 'Choose Business',
+    cta: 'Start 30-day free trial',
     features: [
       'Everything in Pro',
       'Your business name and colour on invoices',
@@ -57,6 +58,11 @@ export const PLANS = [
 ];
 
 const RANK = { free: 0, pro: 1, business: 2 };
+
+/** The plans sold on the pricing cards. */
+export const PAID_PLANS = PLANS.filter((p) => p.id !== 'free');
+
+export const TRIAL_DAYS = 30;
 
 export const planById = (id) => PLANS.find((p) => p.id === id) || PLANS[0];
 export const isPaidPlan = (id) => (RANK[id] ?? 0) > 0;

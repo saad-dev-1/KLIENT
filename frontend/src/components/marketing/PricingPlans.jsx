@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Check, Minus, Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/useAuth';
-import { PLANS, formatPrice, isUpgrade } from '../../utils/plans';
+import { PAID_PLANS, formatPrice, isUpgrade } from '../../utils/plans';
 
 /** The plan cards, shared by the landing page and /pricing. */
 export default function PricingPlans() {
@@ -19,8 +19,8 @@ export default function PricingPlans() {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-7 max-w-6xl mx-auto items-stretch">
-      {PLANS.map((plan, i) => (
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-7 max-w-4xl mx-auto items-stretch">
+      {PAID_PLANS.map((plan, i) => (
         <div key={plan.id} data-reveal style={{ '--reveal-delay': `${i * 120}ms` }} className="flex">
           <div
             className={`relative flex flex-col w-full rounded-[2rem] p-7 lg:p-9 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 ${
@@ -39,11 +39,12 @@ export default function PricingPlans() {
             <p className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1 mb-6">{plan.tagline}</p>
 
             <div className="flex items-baseline gap-1.5 mb-7">
-              <span className="text-4xl lg:text-5xl font-extrabold tracking-tight">{plan.price ? formatPrice(plan.price) : 'Free'}</span>
+              <span className="text-4xl lg:text-5xl font-extrabold tracking-tight">{formatPrice(plan.price)}</span>
               <span className="text-sm font-bold text-slate-500 dark:text-slate-400">
-                {plan.price ? '/ month' : ''}
+                / month
               </span>
             </div>
+            <p className="-mt-5 mb-6 text-xs font-semibold text-slate-500 dark:text-slate-400">after a 30-day free trial · no card needed</p>
 
             <Link
               to={ctaFor(plan)}

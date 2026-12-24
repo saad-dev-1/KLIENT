@@ -106,26 +106,29 @@ Route::middleware(['auth:sanctum', 'throttle:api', 'email.verified'])->group(fun
     Route::put('/settings/currency', [SettingsController::class, 'updateCurrency']);
     Route::put('/settings/branding', [SettingsController::class, 'updateBranding']);
 
-    Route::apiResource('clients', ClientController::class);
+    // After the free trial ends, the work itself is read-only until a plan is paid for.
+    Route::middleware('plan.active')->group(function () {
+        Route::apiResource('clients', ClientController::class);
 
-    Route::apiResource('projects', ProjectController::class);
-    Route::post('projects/{project}/share', [ProjectController::class, 'share']);
-    Route::delete('projects/{project}/unshare', [ProjectController::class, 'unshare']);
-    Route::delete('projects/{project}/feedback', [ProjectController::class, 'clearFeedback']);
+        Route::apiResource('projects', ProjectController::class);
+        Route::post('projects/{project}/share', [ProjectController::class, 'share']);
+        Route::delete('projects/{project}/unshare', [ProjectController::class, 'unshare']);
+        Route::delete('projects/{project}/feedback', [ProjectController::class, 'clearFeedback']);
 
-    Route::get('projects/{project}/attachments', [AttachmentController::class, 'index']);
-    Route::post('projects/{project}/attachments', [AttachmentController::class, 'upload']);
-    Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy']);
+        Route::get('projects/{project}/attachments', [AttachmentController::class, 'index']);
+        Route::post('projects/{project}/attachments', [AttachmentController::class, 'upload']);
+        Route::delete('attachments/{attachment}', [AttachmentController::class, 'destroy']);
 
-    Route::get('/tasks', [TaskController::class, 'indexAll']);
-    Route::put('/tasks/reorder', [TaskController::class, 'reorder']);
-    Route::get('projects/{project}/tasks', [TaskController::class, 'index']);
-    Route::post('projects/{project}/tasks', [TaskController::class, 'store']);
-    Route::put('tasks/{task}', [TaskController::class, 'update']);
-    Route::delete('tasks/{task}', [TaskController::class, 'destroy']);
+        Route::get('/tasks', [TaskController::class, 'indexAll']);
+        Route::put('/tasks/reorder', [TaskController::class, 'reorder']);
+        Route::get('projects/{project}/tasks', [TaskController::class, 'index']);
+        Route::post('projects/{project}/tasks', [TaskController::class, 'store']);
+        Route::put('tasks/{task}', [TaskController::class, 'update']);
+        Route::delete('tasks/{task}', [TaskController::class, 'destroy']);
 
-    Route::apiResource('invoices', InvoiceController::class);
-    Route::post('invoices/{invoice}/mark-paid', [InvoiceController::class, 'markPaid']);
-    Route::post('invoices/{invoice}/send', [InvoiceController::class, 'send'])->middleware('throttle:10,1');
-    Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf']);
+        Route::apiResource('invoices', InvoiceController::class);
+        Route::post('invoices/{invoice}/mark-paid', [InvoiceController::class, 'markPaid']);
+        Route::post('invoices/{invoice}/send', [InvoiceController::class, 'send'])->middleware('throttle:10,1');
+        Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf']);
+    });
 });

@@ -5,6 +5,7 @@ import { useTheme } from '../../context/ThemeContext';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import UpgradeDialog from '../billing/UpgradeDialog';
+import TrialBanner from '../billing/TrialBanner';
 
 export default function AppLayout({ title }) {
   const { user, loading } = useAuth();
@@ -54,6 +55,7 @@ export default function AppLayout({ title }) {
           onMenuClick={() => setSidebarOpen(true)}
         />
         <main className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto">
+          <TrialBanner />
           <Outlet />
         </main>
       </div>
